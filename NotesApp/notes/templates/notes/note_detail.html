@@ -1,10 +1,61 @@
 {% extends "notes/base.html" %}
-
 {% block title %}{{ note.title }}{% endblock %}
-
 {% block content %}
-<h1>{{ note.title }}</h1>
-<p>{{ note.created_at|date:"j M Y" }}</p>
-
-{{ note.body|linebreaks }}
+  <div class="row tools">
+    <a href="/">← My notes</a>
+    <form method="post" action="{% url 'pin' note.pk %}">
+      {% csrf_token %}
+      <button name="detail" value="1"><svg><use href="#pin"/></svg>{% if note.pinned %}Unpin{% else %}Pin{% endif %}</button>
+    </form>
+    <a class="button" href="{% url 'note_edit' note.pk %}">Edit</a>
+  </div>
+  <div class="reading">
+    <article class="panel">
+      <small>{{ note.created_at|date:"M j, Y" }} · {{ note.body|wordcount }} words</small>
+      <h1 dir="auto">{{ note.title }}</h1>
+      {% include 'notes/tags.html' %}
+      <div class="copy" dir="auto">{{ note.body|linebreaks }}</div>
+    </article>
+    <aside class="panel">
+      <form class="gpt" method="post" action="{% url 'chatgpt_note' note.pk %}">
+        {% csrf_token %}
+        <h2>ChatGPT</h2>
+        <p class="hint">Preview a request for your ChatGPT account. No API key needed.</p>
+        <div class="actions">
+          <button name="action" value="summary">Summarize</button>
+          <button name="action" value="tags">Get tags</button>
+          <button name="action" value="cards">Flashcards</button>
+        </div>
+        <label for="gpt-question">Ask ChatGPT</label>
+        <textarea id="gpt-question" name="question" rows="2" maxlength="500" dir="auto"
+        placeholder="Ask about this note"></textarea>
+        <button class="primary" name="action" value="ask">Preview question</button>
+      </form>
+      <div class="row">
+        <h2><svg><use href="#spark"/></svg> Study tools</h2>
+        <small>{{ mode }}</small>
+      </div>
+      <p class="hint">{% if mode == "Local" %}Offline mode uses excerpts and keywords. No AI model is connected.{% else %}Each action sends this note to Claude.{% endif %}</p>
+      <form class="actions" data-study method="post" action="{% url 'study' note.pk %}">
+        {% csrf_token %}
+        <button name="action" value="summary">Summarize</button>
+        <button name="action" value="tags">Get tags</button>
+        <button name="action" value="cards">Make flashcards</button>
+      </form>
+      {% if note.summary %}<div class="result"><strong>Summary · {{ note.summary_source }}</strong>
+        <div dir="auto">{{ note.summary|linebreaksbr }}</div>
+      </div>{% endif %}
+      {% for card in cards %}<details>
+          <summary dir="auto">{{ card.question }}</summary>
+          <p dir="auto">{{ card.answer }}</p>
+        </details>{% endfor %}
+      <form data-study method="post" action="{% url 'study' note.pk %}">
+        {% csrf_token %}
+        <label for="question">Ask about this note</label>
+        <textarea id="question" name="question" rows="3" required maxlength="500" dir="auto" placeholder="What should I remember?">{{ question }}</textarea>
+        <button class="primary" name="action" value="ask">Ask</button>
+      </form>
+      {% if answer %}<div class="result" dir="auto">{{ answer|linebreaksbr }}</div>{% endif %}
+    </aside>
+  </div>
 {% endblock %}

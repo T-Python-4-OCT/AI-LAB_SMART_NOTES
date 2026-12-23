@@ -10,10 +10,25 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+for env_path in (BASE_DIR / ".env", BASE_DIR.parent / ".env"):
+    if env_path.is_file():
+        try:
+            from dotenv import load_dotenv
+        except ModuleNotFoundError as exc:
+            if exc.name != "dotenv":
+                raise
+            raise RuntimeError(
+                "Reading .env requires python-dotenv. Start with runserver.cmd "
+                "or install requirements.txt in your active Python environment."
+            ) from exc
+        load_dotenv(env_path)
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "")
 
 
 # Quick-start development settings - unsuitable for production
@@ -105,7 +120,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = "en-us"
 
-TIME_ZONE = "UTC"
+TIME_ZONE = "Asia/Riyadh"
 
 USE_I18N = True
 

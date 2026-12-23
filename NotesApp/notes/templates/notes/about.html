@@ -1,0 +1,16 @@
+{% extends "notes/base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+  <section class="panel narrow">
+    <h1>About Smart Notes</h1>
+    <p>A personal notebook for the Django AI course. Write notes, pin important ideas and turn them into study cards.</p>
+    <h2>ChatGPT</h2>
+    <p>Preview a prompt, copy it to ChatGPT and paste the reply back. With Codex CLI installed and signed in using ChatGPT, you can also run the prompt directly on this computer.</p>
+    <h2>Local mode</h2>
+    <p>Summaries use the opening sentences, tags use frequent words and questions return matching text. Open a flashcard to reveal its missing word.</p>
+    <h2>Claude mode</h2>
+    <p>When a key and model are configured, study actions send content to Claude. Check answers against the original note.</p>
+    <p>This classroom app uses one shared library. Keep it on your computer and use practice data.</p>
+    <a href="/">← My notes</a>
+  </section>
+{% endblock %}

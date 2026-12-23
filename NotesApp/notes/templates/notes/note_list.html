@@ -1,13 +1,47 @@
 {% extends "notes/base.html" %}
-
 {% block content %}
-<h1>Smart Notes</h1>
-
-<ul>
-  {% for note in notes %}
-    <li><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></li>
-  {% empty %}
-    <li>No notes found.</li>
-  {% endfor %}
-</ul>
+  <section class="hero">
+    <div>
+      <h1>My notes</h1>
+      <form class="search" role="search">
+        {% if pinned %}<input type="hidden" name="filter" value="pinned">{% endif %}
+        <svg><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+        <input type="search" name="q" value="{{ q }}" maxlength="200" placeholder="Search titles and content…" aria-label="Search notes">
+        <button>Search</button>
+      </form>
+    </div>
+    <svg class="art" viewBox="0 0 300 165" aria-hidden="true">
+    <ellipse cx="146" cy="143" rx="114" ry="10" fill="#6b50c4" opacity=".14"/>
+    <g stroke="#382963" stroke-width="2.3">
+    <g transform="rotate(9 180 100)"><rect x="145" y="30" width="87" height="112" rx="9" fill="#ffbf82"/><path d="M210 30v112" stroke="#ca7247" stroke-width="4"/></g>
+    <g transform="rotate(-10 130 85)"><rect x="76" y="26" width="108" height="118" rx="10" fill="#7760de"/><rect x="81" y="29" width="103" height="110" rx="7" fill="#fff9ee"/><rect x="76" y="17" width="108" height="116" rx="9" fill="#a99aff"/><path d="M96 18v114"/><rect x="111" y="42" width="55" height="32" rx="5" fill="#fffdf8"/><path d="M121 54h35m-35 9h21M68 37h15M68 57h15M68 77h15M68 97h15"/></g>
+    <g transform="rotate(28 213 89)"><path d="M207 27h13v95l-6 17-7-17z" fill="#ffe3bb"/><path d="M207 39h13v81h-13z" fill="#ff986b"/><path d="M207 47h13m-10 83h7"/></g>
+    <path fill="#fff" d="M255 57q1 17 17 18-16 1-17 18-1-17-17-18 16-1 17-18Z M42 85q1 12 13 13-12 1-13 13-1-12-13-13 12-1 13-13Z"/>
+    <path d="M46 26v13m-7-7h14m190 84v13m-7-7h14"/></g></svg>
+  </section>
+  <div class="filters">
+    <a class="{% if not pinned %}active{% endif %}" href="/{% if q %}?q={{ q|urlencode }}{% endif %}">All notes <small>{{ total }}</small></a>
+    <a class="{% if pinned %}active{% endif %}" href="/?filter=pinned&q={{ q|urlencode }}"><svg><use href="#pin"/></svg>Pinned <small>{{ pin_count }}</small></a>
+    {% if q %}<a class="clear" href="/">Clear search ×</a>{% endif %}
+  </div>
+  <section class="grid">
+    {% for note in notes %}
+      <article class="card">
+        <div class="row"><span class="badge"><svg><use href="#book"/></svg></span>
+          <form method="post" action="{% url 'pin' note.pk %}">
+            {% csrf_token %}
+            <button class="icon {% if note.pinned %}selected{% endif %}" aria-label="{% if note.pinned %}Unpin{% else %}Pin{% endif %} {{ note.title }}"><svg><use href="#pin"/></svg></button>
+          </form>
+        </div>
+        <h2 dir="auto">
+        <a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></h2>
+        <p dir="auto">{{ note.body|truncatechars:170 }}</p>
+        {% include 'notes/tags.html' %}
+        <footer>{{ note.created_at|date:"M j, Y" }} <span>{{ note.body|wordcount }} words</span></footer>
+      </article>
+    {% empty %}<div class="panel">
+        <h2>No notes found.</h2>
+        <a href="{% if pinned or q %}/{% else %}/new/{% endif %}">{% if pinned or q %}Show all notes{% else %}Write your first note{% endif %}</a>
+      </div>{% endfor %}
+  </section>
 {% endblock %}
