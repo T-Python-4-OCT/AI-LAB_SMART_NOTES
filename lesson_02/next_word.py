@@ -3,6 +3,9 @@
 import random
 
 text = """
+the student learns python .
+the cat sleeps on the sofa .
+the teacher reads a book .
 the cat sat on the mat . the dog sat on the sofa .
 the cat likes fish . the dog likes the ball .
 a student likes python . a student writes code on the laptop .
@@ -26,7 +29,6 @@ sentence = [word]
 for i in range(8):
     if word not in next_words:
         break
-    word = random.choice(next_words[word])
+    word = max(next_words[word], key=next_words[word].count)
     sentence.append(word)
-
 print(" ".join(sentence))
