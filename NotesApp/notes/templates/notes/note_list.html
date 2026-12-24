@@ -2,6 +2,10 @@
 
 {% block content %}
 <h1>Smart Notes</h1>
+<form method="get">
+    <input type="search" name="q" value="{{ query }}" placeholder="Search notes">
+    <button type="submit">Search</button>
+</form>
 
 <ul>
   {% for note in notes %}

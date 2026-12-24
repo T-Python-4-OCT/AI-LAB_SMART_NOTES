@@ -19,3 +19,31 @@ class NoteTests(TestCase):
     def test_can_create_a_note(self):
         self.client.post(reverse("note_create"), {"title": "Django", "body": "A web framework."})
         self.assertTrue(Note.objects.filter(title="Django").exists())
+
+    def test_search_finds_title_or_body_and_excludes_unrelated(self):
+        title_match = Note.objects.create(
+            title="Python lists",
+            body="Basic collection examples.",
+        )
+        body_match = Note.objects.create(
+            title="Data structures",
+            body="Dictionaries store key-value pairs.",
+        )
+        unrelated = Note.objects.create(
+            title="Cooking",
+            body="Vegetable recipes.",
+        )
+
+        for query, expected_note in (
+            ("Python", title_match),
+            ("Dictionaries", body_match),
+        ):
+            with self.subTest(query=query):
+                response = self.client.get(
+                    reverse("note_list"),
+                    {"q": query},
+                )
+                found_notes = set(response.context["notes"])
+
+                self.assertIn(expected_note, found_notes)
+                self.assertNotIn(unrelated, found_notes)
