@@ -34,6 +34,19 @@ class NoteTests(TestCase):
             reverse("note_detail", args=[self.note.pk]),
         )
 
+    def test_delete_get_does_not_delete_note(self):
+        response = self.client.get(reverse("note_delete", args=[self.note.pk]))
+
+        self.assertTemplateUsed(response, "notes/note_confirm_delete.html")
+        self.assertContains(response, self.note.title)
+        self.assertTrue(Note.objects.filter(pk=self.note.pk).exists())
+
+    def test_delete_post_deletes_note(self):
+        response = self.client.post(reverse("note_delete", args=[self.note.pk]))
+
+        self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
+        self.assertRedirects(response, reverse("note_list"))
+
     def test_search_finds_title_or_body_and_excludes_unrelated(self):
         title_match = Note.objects.create(
             title="Python lists",
