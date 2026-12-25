@@ -46,3 +46,11 @@ def note_edit(request, pk):
         "notes/note_form.html",
         {"form": form, "page_title": "Edit note"},
     )
+
+
+def note_delete(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+    if request.method == "POST":
+        note.delete()
+        return redirect("note_list")
+    return render(request, "notes/note_confirm_delete.html", {"note": note})

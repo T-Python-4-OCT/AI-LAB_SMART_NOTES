@@ -48,3 +48,17 @@ class NoteTests(TestCase):
         response = self.client.get(reverse("note_list"), {"q": "python"})
         self.assertContains(response, "Python lists")
         self.assertNotContains(response, "Shopping")
+
+    def test_get_delete_page_does_not_delete_the_note(self):
+        response = self.client.get(reverse("note_delete", args=[self.note.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Are you sure you want to delete")
+        self.assertContains(response, f'href="{reverse("note_detail", args=[self.note.pk])}">Cancel</a>')
+        self.assertTrue(Note.objects.filter(pk=self.note.pk).exists())
+
+    def test_post_deletes_the_note_and_redirects_to_list(self):
+        response = self.client.post(reverse("note_delete", args=[self.note.pk]))
+
+        self.assertRedirects(response, reverse("note_list"))
+        self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
