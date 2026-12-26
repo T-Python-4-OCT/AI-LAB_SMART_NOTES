@@ -1,6 +1,9 @@
-from django.test import TestCase
+from unittest.mock import patch
+
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from .ai import AIError
 from .models import Note
 
 
@@ -51,3 +54,83 @@ class NoteTests(TestCase):
 
         self.assertRedirects(response, reverse("note_list"))
         self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
+
+    @override_settings(AI_PRACTICE_MODE=True)
+    def test_summarize_saves_and_shows_practice_answer(self):
+        response = self.client.post(reverse("note_summarize", args=[self.note.pk]))
+
+        self.assertRedirects(response, reverse("note_detail", args=[self.note.pk]))
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.summary, "Practice mode: the AI answer will appear here.")
+        detail = self.client.get(reverse("note_detail", args=[self.note.pk]))
+        self.assertContains(detail, "AI summary:")
+        self.assertContains(detail, "Practice mode: the AI answer will appear here.")
+
+    def test_summarize_rejects_get_request(self):
+        response = self.client.get(reverse("note_summarize", args=[self.note.pk]))
+
+        self.assertEqual(response.status_code, 405)
+
+    @patch("notes.views.ask_ai", side_effect=AIError("Cannot reach the AI service. Check your internet."))
+    def test_summarize_shows_friendly_error(self, ask_ai):
+        response = self.client.post(
+            reverse("note_summarize", args=[self.note.pk]),
+            follow=True,
+        )
+
+        self.assertContains(response, "Cannot reach the AI service. Check your internet.")
+        ask_ai.assert_called_once()
+
+    @patch("notes.views.ask_ai", return_value="In order.")
+    def test_ask_sends_note_and_question_and_shows_answer(self, ask_ai):
+        url = reverse("note_ask", args=[self.note.pk])
+        detail = self.client.get(reverse("note_detail", args=[self.note.pk]))
+        self.assertContains(detail, f'action="{url}"')
+        self.assertContains(detail, 'maxlength="300"')
+        question = "How does a list keep items?"
+        response = self.client.post(url, {"question": f"  {question}  "})
+
+        ask_ai.assert_called_once()
+        prompt = ask_ai.call_args.args[0]
+        self.assertIn(f"<note>\n{self.note.body}\n</note>", prompt)
+        self.assertIn("The note does not say.", prompt)
+        self.assertTrue(prompt.endswith(f"Question: {question}"))
+        self.assertContains(response, question)
+        self.assertContains(response, "In order.")
+
+    @patch("notes.views.ask_ai")
+    def test_ask_skips_blank_questions_and_rejects_get(self, ask_ai):
+        url = reverse("note_ask", args=[self.note.pk])
+        self.assertEqual(self.client.get(url).status_code, 405)
+        response = self.client.post(url, {"question": "   "})
+        self.assertEqual(response.context["answer"], "")
+        ask_ai.assert_not_called()
+
+    @patch("notes.views.ask_ai", return_value="<b>Answer</b>")
+    def test_ask_limits_question_and_escapes_answer(self, ask_ai):
+        url = reverse("note_ask", args=[self.note.pk])
+        response = self.client.post(url, {"question": "x" * 350})
+        self.assertTrue(ask_ai.call_args.args[0].endswith("Question: " + "x" * 300))
+        self.assertContains(response, "&lt;b&gt;Answer&lt;/b&gt;")
+
+    @patch("notes.views.ask_ai", side_effect=AIError("Please try again."))
+    def test_ask_shows_ai_error(self, ask_ai):
+        url = reverse("note_ask", args=[self.note.pk])
+        response = self.client.post(url, {"question": "What is a list?"})
+        self.assertContains(response, "Please try again.")
+        self.assertContains(response, "What is a list?")
+
+    @override_settings(AI_PRACTICE_MODE=True)
+    def test_suggest_tags_saves_and_shows_practice_tags(self):
+        response = self.client.post(reverse("note_tags", args=[self.note.pk]))
+
+        self.assertRedirects(response, reverse("note_detail", args=[self.note.pk]))
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.tags, "practice, mode")
+        detail = self.client.get(reverse("note_detail", args=[self.note.pk]))
+        self.assertContains(detail, "practice, mode")
+
+    def test_suggest_tags_rejects_get(self):
+        response = self.client.get(reverse("note_tags", args=[self.note.pk]))
+
+        self.assertEqual(response.status_code, 405)
