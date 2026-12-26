@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import Note
@@ -62,3 +62,22 @@ class NoteTests(TestCase):
 
         self.assertRedirects(response, reverse("note_list"))
         self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
+
+    @override_settings(AI_PRACTICE_MODE=True)
+    def test_can_summarize_a_note(self):
+        url = reverse("note_summarize", args=[self.note.pk])
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 405)
+
+        response = self.client.post(url)
+        self.note.refresh_from_db()
+
+        self.assertEqual(
+            self.note.summary,
+            "Practice mode: the AI answer will appear here."
+        )
+        self.assertRedirects(
+            response,
+            reverse("note_detail", args=[self.note.pk])
+        )

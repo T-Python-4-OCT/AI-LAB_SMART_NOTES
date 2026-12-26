@@ -1,5 +1,8 @@
 from django.shortcuts import get_object_or_404, redirect, render
 from django.db.models import Q
+from django.views.decorators.http import require_POST
+
+from .ai import ask_ai
 from .forms import NoteForm
 from .models import Note
 
@@ -54,3 +57,12 @@ def note_delete(request, pk):
         note.delete()
         return redirect("note_list")
     return render(request, "notes/note_confirm_delete.html", {"note": note})
+
+
+@require_POST
+def note_summarize(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+    prompt = f"Summarize this note in Arabic in 2 short sentences. Use plain text.\n\n{note.body}"
+    note.summary = ask_ai(prompt)
+    note.save()
+    return redirect("note_detail", pk=note.pk)
