@@ -1,3 +1,2 @@
-Django>=5.2,<7
-anthropic>=2.24,<3
-python-dotenv
+Django==5.2.20
+python-dotenv==1.2.4

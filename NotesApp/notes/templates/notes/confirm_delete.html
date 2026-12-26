@@ -1,0 +1,14 @@
+{% extends "notes/base.html" %}
+{% block title %}Delete note{% endblock %}
+{% block content %}
+  <section class="panel narrow">
+    <h1>Delete this note?</h1>
+    <h2 dir="auto">{{ note.title }}</h2>
+    <p>This will permanently remove the note, its summary and tags.</p>
+    <form method="post" class="actions">
+      {% csrf_token %}
+      <a class="button" href="{% url 'note_detail' note.pk %}">Cancel</a>
+      <button class="danger" type="submit">Delete note</button>
+    </form>
+  </section>
+{% endblock %}

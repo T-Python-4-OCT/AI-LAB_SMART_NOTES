@@ -1,0 +1,14 @@
+{% extends "notes/base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+  <section class="panel narrow">
+    <h1>About Smart Notes</h1>
+    <p>A personal notebook for the Django AI course. Write notes, pin important ideas and turn them into study cards.</p>
+    <h2>Local mode</h2>
+    <p>Summaries use the opening sentences, tags use frequent words and questions return matching text. Open a flashcard to reveal its missing word.</p>
+    <h2>Gemini and Claude</h2>
+    <p>Cloud study actions send content to the selected provider. Free-tier Gemini content may be used to improve Google products. Check answers against the original note.</p>
+    <p>This classroom app uses one shared library. Keep it on your computer and use practice data.</p>
+    <a href="/">← My notes</a>
+  </section>
+{% endblock %}

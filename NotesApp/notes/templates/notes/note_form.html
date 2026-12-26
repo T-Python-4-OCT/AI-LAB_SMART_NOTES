@@ -1,13 +1,15 @@
 {% extends "notes/base.html" %}
-
-{% block title %}New note{% endblock %}
-
+{% block title %}Write a note{% endblock %}
 {% block content %}
-<h1>New note</h1>
-
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Save</button>
-</form>
+  <section class="panel narrow">
+    <h1>{% if note %}Edit note{% else %}New note{% endif %}</h1>
+    <form method="post">
+      {% csrf_token %}{{ form.as_p }}
+      {% if note.summary or note.tags %}<p>Changing this note clears its summary and tags.</p>{% endif %}
+      <div class="actions">
+        <button class="primary">Save note</button>
+        <a class="button" href="{% if note %}{% url 'note_detail' note.pk %}{% else %}/{% endif %}">Cancel</a>
+      </div>
+    </form>
+  </section>
 {% endblock %}
