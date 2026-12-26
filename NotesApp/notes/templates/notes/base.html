@@ -14,7 +14,17 @@
   </style>
 </head>
 <body>
-  <p><a href="{% url 'note_list' %}">All notes</a> | <a href="{% url 'note_create' %}">New note</a></p>
+  <p><a href="{% url 'note_list' %}">All notes</a> | <a href="{% url 'note_create' %}">New note</a> | <a href="{% url 'ask_notes' %}">Ask my notes</a>
+  {% if user.is_authenticated %}
+    <form method="post" action="{% url 'logout' %}" style="display:inline">
+      {% csrf_token %}<button type="submit">Log out</button>
+    </form>
+  {% else %}
+    | <a href="{% url 'login' %}">Log in</a>
+  {% endif %}
+  </p>
+
+  <p class="message">AI answers may be wrong. Relevant note text is sent to the configured AI service when you use AI features. Cloud providers may retain requests for up to 30 days. Avoid personal or sensitive information unless you have permission.</p>
 
   {% for message in messages %}
     <p class="message">{{ message }}</p>

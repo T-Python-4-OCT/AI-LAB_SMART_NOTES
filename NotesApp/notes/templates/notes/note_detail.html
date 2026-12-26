@@ -15,6 +15,10 @@
   {% csrf_token %}
   <button type="submit">Summarize</button>
 </form>
+<form method="post" action="{% url 'note_explain' note.pk %}">
+  {% csrf_token %}
+  <button type="submit">Explain simply</button>
+</form>
 
 <h2><label for="question">Ask about this note</label></h2>
 <form method="post" action="{% url 'note_ask' note.pk %}">

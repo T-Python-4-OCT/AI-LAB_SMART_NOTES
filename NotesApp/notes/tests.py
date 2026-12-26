@@ -2,11 +2,13 @@ from unittest.mock import patch
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.contrib.auth import get_user_model
 
 from .ai import AIError
 from .models import Note
 
 
+@override_settings(SECURE_SSL_REDIRECT=False)
 class NoteTests(TestCase):
 
     def test_search_finds_words_in_the_title_and_body(self):
@@ -17,7 +19,18 @@ class NoteTests(TestCase):
 
 
     def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="tester",
+            password="test-password",
+        )
+        self.client.force_login(self.user)
         self.note = Note.objects.create(title="Python lists", body="A list keeps items in order.")
+
+    def test_anonymous_user_is_redirected_to_login(self):
+        self.client.logout()
+        response = self.client.get(reverse("note_list"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login"), response.url)
 
     def test_list_page_shows_the_note(self):
         response = self.client.get(reverse("note_list"))
@@ -134,3 +147,102 @@ class NoteTests(TestCase):
         response = self.client.get(reverse("note_tags", args=[self.note.pk]))
 
         self.assertEqual(response.status_code, 405)
+
+    @override_settings(AI_PRACTICE_MODE=True)
+    def test_ask_notes_shows_practice_answer(self):
+        response = self.client.post(reverse("ask_notes"), {"question": "What is in my notes?"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Ask my notes")
+        self.assertContains(response, "Practice mode: the AI answer will appear here.")
+
+    @patch("notes.views.ask_all_notes", return_value="The notes do not say.")
+    def test_ask_notes_limits_question_and_shows_answer(self, ask_all_notes):
+        question = "x" * 350
+        response = self.client.post(reverse("ask_notes"), {"question": question})
+
+        self.assertEqual(response.status_code, 200)
+        ask_all_notes.assert_called_once_with("x" * 300)
+        self.assertContains(response, "The notes do not say.")
+
+    @patch("notes.views.ask_all_notes", side_effect=AIError("Try again later."))
+    def test_ask_notes_shows_ai_error(self, ask_all_notes):
+        response = self.client.post(reverse("ask_notes"), {"question": "Where is Sara?"})
+
+        self.assertContains(response, "Try again later.")
+        ask_all_notes.assert_called_once_with("Where is Sara?")
+
+    def test_ask_notes_rejects_get_and_skips_blank_question(self):
+        url = reverse("ask_notes")
+        self.assertEqual(self.client.get(url).status_code, 405)
+        response = self.client.post(url, {"question": "   "})
+        self.assertEqual(response.context["answer"], "")
+
+
+@override_settings(AI_PRACTICE_MODE=True, SECURE_SSL_REDIRECT=False)
+class AIFeatureTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="tester",
+            password="test-password",
+        )
+        self.client.force_login(self.user)
+        self.note = Note.objects.create(
+            title="Python lists",
+            body="A list keeps items in order.",
+        )
+
+    def test_summarize_saves_the_answer(self):
+        self.client.post(reverse("note_summarize", args=[self.note.pk]))
+        self.note.refresh_from_db()
+        self.assertIn("Practice mode", self.note.summary)
+
+    def test_ask_all_notes_shows_the_answer(self):
+        response = self.client.post(
+            reverse("ask_notes"),
+            {"question": "What is a list?"},
+        )
+        self.assertContains(response, "Practice mode")
+
+    def test_note_detail_has_explain_button(self):
+        response = self.client.get(reverse("note_detail", args=[self.note.pk]))
+        self.assertContains(response, "Explain simply")
+
+    def test_explain_uses_practice_mode_and_shows_answer(self):
+        response = self.client.post(reverse("note_explain", args=[self.note.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "In simple words")
+        self.assertContains(response, "Practice mode: the AI answer will appear here.")
+
+    @patch("notes.views.ask_ai", return_value="A list is like an ordered row.")
+    def test_explain_sends_note_text_and_shows_answer(self, ask_ai):
+        response = self.client.post(reverse("note_explain", args=[self.note.pk]))
+        prompt = ask_ai.call_args.args[0]
+        self.assertIn("Explain this note to a 10-year-old.", prompt)
+        self.assertIn(self.note.body, prompt)
+        self.assertContains(response, "A list is like an ordered row.")
+
+    @patch("notes.views.ask_ai")
+    def test_explain_truncates_long_note_and_rejects_get(self, ask_ai):
+        self.note.body = "a" * 13000
+        self.note.save()
+        url = reverse("note_explain", args=[self.note.pk])
+        self.assertEqual(self.client.get(url).status_code, 405)
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(ask_ai.call_args.args[0].endswith("a" * 12000))
+        self.assertEqual(len(ask_ai.call_args.args[0].split("\n\n", 1)[1]), 12000)
+
+    @patch("notes.views.ask_ai", side_effect=AIError("The AI service has a problem."))
+    def test_explain_shows_ai_error(self, ask_ai):
+        response = self.client.post(reverse("note_explain", args=[self.note.pk]))
+        self.assertContains(response, "The AI service has a problem.")
+
+    @override_settings(AI_PRACTICE_MODE=False, AI_DAILY_LIMIT=1)
+    @patch("notes.views.ask_ai", return_value="First answer")
+    def test_daily_ai_limit_blocks_extra_call(self, ask_ai):
+        url = reverse("note_summarize", args=[self.note.pk])
+        self.client.post(url)
+        response = self.client.post(url, follow=True)
+        ask_ai.assert_called_once()
+        self.assertContains(response, "You reached today")
