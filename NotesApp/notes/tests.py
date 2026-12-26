@@ -107,3 +107,21 @@ class NoteTests(TestCase):
             response,
             "Cannot reach Ollama. Make sure it is running."
         )
+
+    @override_settings(AI_PRACTICE_MODE=True)
+    def test_can_ask_about_a_note(self):
+        url = reverse("note_ask", args=[self.note.pk])
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 405)
+
+        response = self.client.post(
+            url,
+            {"question": "What is a list?"},
+        )
+
+        self.assertContains(response, "What is a list?")
+        self.assertContains(
+            response,
+            "Practice mode: the AI answer will appear here."
+        )
