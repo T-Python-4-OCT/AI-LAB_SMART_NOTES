@@ -1,6 +1,9 @@
+from unittest.mock import patch
+
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from .ai import AIError
 from .models import Note
 
 
@@ -80,4 +83,27 @@ class NoteTests(TestCase):
         self.assertRedirects(
             response,
             reverse("note_detail", args=[self.note.pk])
+        )
+
+    @patch("notes.views.ask_ai")
+    def test_ai_error_keeps_old_summary(self, mock_ask_ai):
+        self.note.summary = "Old summary"
+        self.note.save()
+
+        mock_ask_ai.side_effect = AIError(
+            "Cannot reach Ollama. Make sure it is running."
+        )
+
+        response = self.client.post(
+            reverse("note_summarize", args=[self.note.pk]),
+            follow=True,
+        )
+
+        self.note.refresh_from_db()
+
+        self.assertEqual(self.note.summary, "Old summary")
+
+        self.assertContains(
+            response,
+            "Cannot reach Ollama. Make sure it is running."
         )

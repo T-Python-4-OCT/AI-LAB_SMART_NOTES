@@ -1,13 +1,17 @@
 import json
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 
 from django.conf import settings
 
 SYSTEM = "You are a helpful study assistant. Use simple words."
 
 
+class AIError(Exception):
+    """A problem we can explain to the user."""
+
+
 def ask_ai(prompt):
-    """Send one prompt to the AI and return its answer as text."""
     if settings.AI_PRACTICE_MODE:
         return "Practice mode: the AI answer will appear here."
 
@@ -30,8 +34,37 @@ def ask_ai(prompt):
         method="POST",
     )
 
-    with urlopen(request, timeout=300) as response:
-        return get_text(json.load(response))
+    try:
+        with urlopen(request, timeout=300) as response:
+            result = json.load(response)
+
+    except HTTPError as error:
+        if error.code in (401, 403):
+            raise AIError("AI service rejected the request.")
+
+        if error.code == 429:
+            raise AIError("Too many requests. Try again later.")
+
+        raise AIError("The AI service has a problem. Try again later.")
+
+    except URLError:
+        raise AIError("Cannot reach Ollama. Make sure it is running.")
+
+    except TimeoutError:
+        raise AIError("The AI took too long. Try again.")
+
+    except (ValueError, UnicodeError):
+        raise AIError("The AI returned an invalid response.")
+
+    if result.get("stop_reason") != "end_turn":
+        raise AIError("The AI did not finish its answer. Try again.")
+
+    text = get_text(result)
+
+    if not text.strip():
+        raise AIError("The AI returned an empty answer.")
+
+    return text
 
 
 def get_text(response):
