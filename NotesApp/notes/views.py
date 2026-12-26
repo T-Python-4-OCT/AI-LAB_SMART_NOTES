@@ -1,18 +1,25 @@
-import hashlib
-from django.conf import settings
 from django.contrib import messages
 from django.db.models import F, Q
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
-from .ai import StudyError, local, study
-from .chatgpt import executable, make_prompt, parse_reply, run_codex
+from .ai import StudyError, mode, study
 from .forms import NoteForm
 from .models import Note
 
 
-def mode():
-    return "Claude" if settings.ANTHROPIC_API_KEY and settings.ANTHROPIC_MODEL else "Local"
+def about(request):
+    return render(request, "notes/about.html")
+
+
+@require_http_methods(["GET", "POST"])
+def note_delete(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+    if request.method == "POST":
+        note.delete()
+        messages.success(request, "Note deleted.")
+        return redirect("note_list")
+    return render(request, "notes/confirm_delete.html", {"note": note})
 
 
 def note_list(request):
@@ -92,54 +99,3 @@ def ask_library(request):
         except StudyError as exc:
             messages.error(request, str(exc))
     return render(request, "notes/ask.html", {"mode": mode(), "question": question, "result": result})
-
-
-@require_POST
-def chatgpt(request, pk=None):
-    note = get_object_or_404(Note, pk=pk) if pk else None
-    action = request.POST.get("action") if note else "search"
-    question = request.POST.get("question", "").strip() if action in ("ask", "search") else ""
-    back = redirect("note_detail", pk=pk) if note else redirect("ask_library")
-    if action not in ("summary", "tags", "ask", "cards", "search") or (note and action == "search"):
-        return back
-    if action in ("ask", "search") and not 1 <= len(question) <= 500:
-        messages.error(request, "Enter a question of up to 500 characters.")
-        return back
-    content = note.body if note else local("search", "", question)
-    if not note and content == "No matching notes.":
-        messages.error(request, "No matches. Include a keyword from your notes.")
-        return back
-    if len(content) > 16000:
-        messages.error(request, "Shorten the note to 16,000 characters before using ChatGPT.")
-        return back
-    prompt = make_prompt(action, content, question)
-    version = hashlib.sha256(prompt.encode()).hexdigest()
-    operation = request.POST.get("operation", "preview")
-    context = {
-        "note": note, "action": action, "question": question, "prompt": prompt,
-        "version": version, "has_cli": bool(executable()),
-    }
-    if operation in ("import", "codex"):
-        if request.POST.get("version") != version:
-            messages.error(request, "The source changed. Start again with the updated text.")
-            return back
-        try:
-            if operation == "codex":
-                if request.META.get("REMOTE_ADDR") not in ("127.0.0.1", "::1"):
-                    raise StudyError("Codex is available only on this computer.")
-                raw = run_codex(prompt)
-            else:
-                raw = request.POST.get("reply", "")
-            value = parse_reply(action, raw)
-            if action in ("summary", "tags"):
-                fields = {action: value}
-                if action == "summary":
-                    fields["summary_source"] = "ChatGPT"
-                if not Note.objects.filter(pk=pk, body=content).update(**fields):
-                    raise StudyError("The note changed. Start again.")
-                messages.success(request, "Saved to your note.")
-                return back
-            context["cards" if action == "cards" else "answer"] = value
-        except StudyError as exc:
-            messages.error(request, str(exc))
-    return render(request, "notes/chatgpt.html", context)

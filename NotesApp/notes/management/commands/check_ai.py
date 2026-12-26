@@ -4,7 +4,7 @@ from notes.ai import StudyError, study
 
 
 class Command(BaseCommand):
-    help = "Run three practice questions. Prices are USD per million tokens."
+    help = "Run four lesson 18 library questions. Prices are USD per million tokens."
 
     def add_arguments(self, parser):
         parser.add_argument("--input-price", type=float)
@@ -12,23 +12,26 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         cases = [
-            ("Sara designs the school website.", "Who designs the website?", "sara"),
-            ("The deadline is 20 March.", "When is the deadline?", "march"),
-            ("Django uses SQLite for this demo.", "Which database does Django use?", "sqlite"),
+            ("Who will design the home page?", "Sara"),
+            ("When must the first version of the website be ready?", "20 March"),
+            ("Which dictionary method returns None when a key is missing?", "get"),
+            ("How much does the website cost?", "do not say"),
         ]
+        sources = set()
         passed = inputs = outputs = 0
-        for text, question, expected in cases:
+        for question, expected in cases:
             try:
-                result = study("ask", text, question)
+                result = study("search", question=question)
             except StudyError as exc:
                 raise CommandError(str(exc)) from exc
-            passed += expected in result.value.lower()
+            sources.add(result.source)
+            passed += expected.lower() in result.value.lower()
             inputs += result.input_tokens
             outputs += result.output_tokens
             self.stdout.write(f"{question} {result.value}")
-        self.stdout.write(f"{result.source}: {passed}/{len(cases)} | tokens in: {inputs}, out: {outputs}")
+        self.stdout.write(f"{', '.join(sorted(sources))}: {passed}/{len(cases)} | tokens in: {inputs}, out: {outputs}")
         a, b = options["input_price"], options["output_price"]
-        if result.source == "Local":
+        if sources == {"Local"}:
             self.stdout.write("Local mode: $0")
         elif a is not None and b is not None:
             self.stdout.write(f"Estimated cost: ${(inputs*a + outputs*b)/1_000_000:.6f}")

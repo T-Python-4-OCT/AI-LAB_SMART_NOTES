@@ -1,4 +1,4 @@
-# AI for Django beginners: course code
+# Smart Notes | Django AI lab
 
 | Folder | Used in |
 | --- | --- |
@@ -7,7 +7,8 @@
 | `lesson_07/unsafe_view.py` | Lesson 7: unsafe code to review |
 | `NotesApp/` | Lessons 4, 5 and 7 to 19: the Django app you build on |
 
-You need Python 3.10 or newer.
+Use Python 3.10 or newer. Tested on Python 3.14 with Django 5.2.20.
+SQLite and the HTTP client for both cloud providers come with Python.
 
 ## Set up (once)
 
@@ -27,49 +28,59 @@ macOS or Linux:
 
 ## Run the notes app
 
-On Windows after setup, double-click `runserver.cmd` or run `.\runserver.cmd`
-from the project root. It uses the project's virtual environment and applies
-pending migrations. It opens the browser automatically and selects a free port
-if 58590 is busy. Keep the terminal open and restart after Python edits.
-For standard Django auto-reload on a fixed port, run `.\runserver.cmd 8001`.
-For a new database, use the steps below once to load the sample notes.
+From the repository root with the environment active, prepare a fresh database once.
 
     cd NotesApp
     python manage.py migrate
     python manage.py loaddata sample_notes
+
+Load the fixture only once. Repeating it overwrites the three sample IDs.
+From NotesApp, start the development server with
+
     python manage.py runserver
 
-Open http://127.0.0.1:8000 in your browser. You should see three notes.
+Open http://127.0.0.1:8000 to see three sample notes.
+On Windows you can instead launch runserver.cmd from the repository root.
+It opens a browser on port 58590 or another available port. Keep the window
+open and restart after Python edits. This is a single-user classroom app.
+Keep it on localhost.
 
-Load the fixture only once on a fresh database. Running it again overwrites the three sample IDs.
-This is a single-user classroom app with a shared SQLite library. Keep it on localhost.
+## Gemini API (optional)
+
+The default project runs locally without keys. To try the cloud integration on
+Windows from the project root, stop the previous server and run
+
+    .\venv\Scripts\python.exe NotesApp\gemini_session.py
+
+Enter your own [Google AI Studio key](https://aistudio.google.com/apikey) at
+the hidden prompt. The launcher keeps it in that process only. Choose a
+free-tier project without billing enabled, watch quotas and use sample notes.
+Free-tier content can be used to improve Google products. The AI service
+receives the note or matching excerpts when you submit a study action.
+
+For persistent configuration copy .env.example to .env in the repository root.
+Set AI_PROVIDER=gemini, AI_PRACTICE_MODE=off and GEMINI_API_KEY. Restart Django.
+The default model is gemini-3.1-flash-lite. Keep .env out of Git.
+AI_PRACTICE_MODE=on forces the standard study tools and evaluation to use
+local rules.
+
+To verify a live connection, open the sample meeting note and check that
+the study panel says Gemini. Ask "Who will design the home page?" and
+check for Sara. Try Summarize and check for "Summary from Gemini".
+A Local label means the answer came from local rules. If the key is invalid
+or the free quota is exhausted, the app displays an error without replacing
+saved results. The session launcher does not configure a second terminal.
 
 ## Study tools
 
-### ChatGPT with a personal account
-
-Open a note and choose a ChatGPT action. Review the prompt, select **Copy prompt**,
-open ChatGPT and send it there. Paste the answer back to save a summary or tags,
-view a reply or study flashcards. **Ask library** previews matched excerpts.
-The copy workflow requires no API key and does not send the text automatically.
-
-For direct local use, install the standalone [Codex CLI](https://github.com/openai/codex#installation),
-run `codex login`, choose **Sign in with ChatGPT**, and verify with `codex login status`.
-Restart the terminal and launch the project again. **Run with Codex** appears on
-the preview page when the native executable is on PATH, in ~/.local/bin, or in
-the Windows installer directory under ~/AppData/Local/Programs/OpenAI/Codex/bin.
-This uses your ChatGPT allowance. Keep this single-user app on localhost.
-Summary and tag actions replace their corresponding saved fields.
-Questions and cards are shown for the current request only.
-
 ### Local and Claude modes
 
-Search titles and bodies, pin a note, or open a note to edit it and try the study tools.
+Search titles and bodies, pin notes, edit them or confirm deletion via a CSRF-protected POST.
 Edits clear saved summaries and tags. Flashcards are the custom feature for lesson 19.
-Without credentials the app uses local text rules. It extracts opening sentences, frequent
+The default mode uses local text rules. It extracts opening sentences, frequent
 words and matching excerpts, and hides a word per flashcard. No model runs in this mode.
 
-For Claude, copy `.env.example` to `.env` at the repository root, set both
+For Claude, select AI_PROVIDER=claude and AI_PRACTICE_MODE=off in your root .env file. Set both
 `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`, then restart Django. Keep the key private.
 The app calls the Messages API via Python urllib. Cloud actions incur usage charges
 and send note content to Anthropic. Ask library sends a question and up to five
@@ -77,15 +88,29 @@ matching excerpts. Use practice data only.
 
 ## Verify from NotesApp
 
+    python manage.py check
+    python manage.py makemigrations --check --dry-run
     python manage.py test
     python manage.py check_ai
 
-Tests mock cloud responses. The second command runs three example questions in the
+To test the separate lesson 6 project, run python manage.py test from lesson_06/notes_bugs.
+
+Tests mock cloud responses. Load the three sample notes on a fresh database for
+check_ai. It runs the four lesson 18 library questions in the
 configured mode and makes real requests if configured. Supply --input-price and
 --output-price in USD per million tokens for an estimated cost.
 
+## Lesson exercises
+
+- Lesson 8 includes AGENTS.md and editing. Lesson 9 adds a confirmation page and deletion tests.
+- Lesson 11 uses python first_call.py for a fixed question with the selected provider.
+- Lesson 12 uses python compare_models.py MODEL_A MODEL_B with two different available IDs from the configured cloud provider. This makes two real calls. Verify free-tier eligibility for each model first.
+- Lessons 13-18 use Django views, local practice, Gemini REST or Claude REST. Claude uses a search tool. Gemini receives selected excerpts from Django.
+- Lesson 19 adds flashcards. Open a note, choose Make flashcards, then expand a card to see the answer.
+
 ## Lesson 7 review
 
-Keep the unsafe example separate from the app. A real deletion view would require
-POST with CSRF, an authenticated owner check, a typed ID, ORM lookup with 404
-handling and a redirect. Keep secrets out of source code and avoid echoing raw input.
+The example is intentionally isolated from the running app. The classroom
+delete view uses a typed ID, ORM lookup with 404 handling, a confirmation page,
+CSRF protection, POST and a redirect. This app has no accounts. Add ownership
+checks and authentication before any multi-user deployment.

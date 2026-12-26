@@ -4,13 +4,12 @@
   <section class="panel narrow">
     <small>{{ mode }} mode</small>
     <h1>Ask your library</h1>
-    <p>{% if mode == "Local" %}Search your notes by keyword. Local mode returns matching excerpts without using AI.{% else %}Claude receives your question and excerpts from up to five matching notes.{% endif %}</p>
+    <p>{% if mode == "Local" %}Search by keyword for matching excerpts without AI.{% else %}{{ mode }} receives your question and matching excerpts. Use practice data only and verify answers.{% endif %}</p>
     <form data-study method="post">
       {% csrf_token %}
       <textarea name="question" rows="4" maxlength="500" required dir="auto" placeholder="Who will design the home page?" aria-label="Question">{{ question }}</textarea>
       <div class="actions">
-        <button class="primary" formaction="{% url 'chatgpt_library' %}">Preview for ChatGPT</button>
-        <button>Ask library · {{ mode }}</button>
+        <button class="primary">Ask library · {{ mode }}</button>
       </div>
     </form>
     {% if result %}<div class="result" dir="auto">{{ result.value|linebreaksbr }}</div>{% endif %}

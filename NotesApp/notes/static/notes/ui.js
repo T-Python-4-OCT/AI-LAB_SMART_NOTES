@@ -1,15 +1,4 @@
 const root = document.documentElement;
-document.querySelector("#copy-prompt")?.addEventListener("click", async () => {
-  const field = document.querySelector("#prompt");
-  const status = document.querySelector("#copy-status");
-  try {
-    await navigator.clipboard.writeText(field.value);
-    status.textContent = "Copied. Paste the prompt in ChatGPT.";
-  } catch {
-    field.select();
-    status.textContent = "Press Ctrl+C to copy the selected text.";
-  }
-});
 document.querySelector("#theme").addEventListener("click", () => {
   root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
   try {

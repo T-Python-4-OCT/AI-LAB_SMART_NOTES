@@ -29,6 +29,10 @@ for env_path in (BASE_DIR / ".env", BASE_DIR.parent / ".env"):
         load_dotenv(env_path)
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
+AI_PROVIDER = os.getenv("AI_PROVIDER", "local").strip().lower()
+AI_PRACTICE_MODE = os.getenv("AI_PRACTICE_MODE", "off").lower() == "on"
 
 
 # Quick-start development settings - unsuitable for production

@@ -6,7 +6,7 @@ from .ai import StudyError, study
 from .models import Note
 
 
-@override_settings(ANTHROPIC_API_KEY="", ANTHROPIC_MODEL="")
+@override_settings(AI_PROVIDER="local", ANTHROPIC_API_KEY="", ANTHROPIC_MODEL="")
 class StudyTests(TestCase):
     fixtures = ["sample_notes"]
 
@@ -57,7 +57,7 @@ class StudyTests(TestCase):
         self.assertEqual(self.client.get("/999/").status_code, 404)
 
 
-@override_settings(ANTHROPIC_API_KEY="dummy", ANTHROPIC_MODEL="mock")
+@override_settings(AI_PROVIDER="claude", AI_PRACTICE_MODE=False, ANTHROPIC_API_KEY="dummy", ANTHROPIC_MODEL="mock")
 @patch("notes.ai.send")
 class ProviderTests(TestCase):
     fixtures = ["sample_notes"]

@@ -8,6 +8,7 @@
       <button name="detail" value="1"><svg><use href="#pin"/></svg>{% if note.pinned %}Unpin{% else %}Pin{% endif %}</button>
     </form>
     <a class="button" href="{% url 'note_edit' note.pk %}">Edit</a>
+    <a class="button danger" href="{% url 'note_delete' note.pk %}">Delete</a>
   </div>
   <div class="reading">
     <article class="panel">
@@ -17,25 +18,11 @@
       <div class="copy" dir="auto">{{ note.body|linebreaks }}</div>
     </article>
     <aside class="panel">
-      <form class="gpt" method="post" action="{% url 'chatgpt_note' note.pk %}">
-        {% csrf_token %}
-        <h2>ChatGPT</h2>
-        <p class="hint">Preview a request for your ChatGPT account. No API key needed.</p>
-        <div class="actions">
-          <button name="action" value="summary">Summarize</button>
-          <button name="action" value="tags">Get tags</button>
-          <button name="action" value="cards">Flashcards</button>
-        </div>
-        <label for="gpt-question">Ask ChatGPT</label>
-        <textarea id="gpt-question" name="question" rows="2" maxlength="500" dir="auto"
-        placeholder="Ask about this note"></textarea>
-        <button class="primary" name="action" value="ask">Preview question</button>
-      </form>
       <div class="row">
         <h2><svg><use href="#spark"/></svg> Study tools</h2>
         <small>{{ mode }}</small>
       </div>
-      <p class="hint">{% if mode == "Local" %}Offline mode uses excerpts and keywords. No AI model is connected.{% else %}Each action sends this note to Claude.{% endif %}</p>
+      <p class="hint">{% if mode == "Local" %}Offline mode uses excerpts and keywords.{% else %}These actions send this note to {{ mode }}. Use practice data only and verify answers.{% endif %}</p>
       <form class="actions" data-study method="post" action="{% url 'study' note.pk %}">
         {% csrf_token %}
         <button name="action" value="summary">Summarize</button>
