@@ -1,10 +1,49 @@
 {% extends "notes/base.html" %}
-
 {% block title %}{{ note.title }}{% endblock %}
-
 {% block content %}
-<h1>{{ note.title }}</h1>
-<p>{{ note.created_at|date:"j M Y" }}</p>
-
-{{ note.body|linebreaks }}
+<a class="back" href="{% url 'note_list' %}"><svg aria-hidden="true"><use href="#i-back"/></svg> All notes</a>
+<div class="row spread heading">
+  <h1 dir="auto">{{ note.title }}</h1>
+  <div class="row">
+    <a class="button secondary" href="{% url 'note_edit' note.pk %}"><svg aria-hidden="true"><use href="#i-edit"/></svg> Edit</a>
+    <a class="button danger" href="{% url 'note_delete' note.pk %}"><svg aria-hidden="true"><use href="#i-trash"/></svg> Delete</a>
+  </div>
+</div>
+<article class="card">
+  {% include "notes/includes/meta.html" %}
+  <div class="text" dir="auto">{{ note.body }}</div>
+</article>
+<section class="card">
+  <div class="row">
+    <span class="tile"><svg aria-hidden="true"><use href="#i-spark"/></svg></span>
+    <h2>Study Tools</h2>
+    {% include "notes/includes/mode.html" %}
+  </div>
+  {% include "notes/includes/privacy.html" %}
+  <div class="row tools">
+    <form class="row" method="post" action="{% url 'note_summarize' note.pk %}" data-ai>
+      {% csrf_token %}
+      <select name="style" aria-label="Summary format">
+        <option value="short">Two sentences</option>
+        <option value="bullets">Three bullet points</option>
+        <option value="arabic">Arabic</option>
+      </select>
+      <button><svg aria-hidden="true"><use href="#i-spark"/></svg> Summarize</button>
+    </form>
+    <form method="post" action="{% url 'note_tags' note.pk %}" data-ai>
+      {% csrf_token %}<button class="soft"><svg aria-hidden="true"><use href="#i-tag"/></svg> Suggest Tags</button>
+    </form>
+    <form method="post" action="{% url 'note_quiz' note.pk %}" data-ai>
+      {% csrf_token %}<button class="soft"><svg aria-hidden="true"><use href="#i-quiz"/></svg> Quiz Me</button>
+    </form>
+  </div>
+  {% if note.summary %}
+    <section class="answer">
+      <h3><svg aria-hidden="true"><use href="#i-spark"/></svg> AI Summary</h3>
+      <div class="text" dir="auto">{{ note.summary }}</div>
+    </section>
+  {% endif %}
+  <h2 id="ask">Ask about this note</h2>
+  {% include "notes/question.html" %}
+</section>
 {% endblock %}

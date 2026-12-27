@@ -1,0 +1,20 @@
+{% extends "notes/base.html" %}
+{% block title %}Ask My Notes{% endblock %}
+{% block content %}
+<section class="narrow card">
+  <div class="row">
+    <span class="tile"><svg aria-hidden="true"><use href="#i-spark"/></svg></span>
+    <h1>Ask My Notes</h1>
+    {% include "notes/includes/mode.html" %}
+  </div>
+  <p class="intro">Ask a question and find answers across your saved notes.</p>
+  {% include "notes/includes/privacy.html" %}
+  {% include "notes/question.html" %}
+  <div class="examples" hidden>
+    <h3>Try a question</h3>
+    <button type="button">Who will design the home page?</button>
+    <button type="button">What happens when no URL matches?</button>
+    <button type="button">When must the first version be ready?</button>
+  </div>
+</section>
+{% endblock %}

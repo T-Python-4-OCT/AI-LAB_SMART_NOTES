@@ -1,0 +1,17 @@
+<form method="post" data-ai action="{% if note %}{% url 'note_ask' note.pk %}#ask{% else %}{% url 'ask_notes' %}{% endif %}">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <label {% if note %}class="sr-only"{% endif %} for="{{ form.question.id_for_label }}">{{ form.question.label }}</label>
+  <div class="input-row">
+    <svg aria-hidden="true"><use href="#i-spark"/></svg>
+    {{ form.question }}
+    <button><svg aria-hidden="true"><use href="#i-send"/></svg> Ask</button>
+  </div>
+  {{ form.question.errors }}
+</form>
+{% if answer %}
+  <section class="answer">
+    <h3><svg aria-hidden="true"><use href="#i-spark"/></svg> Answer</h3>
+    <div class="text" dir="auto">{{ answer }}</div>
+  </section>
+{% endif %}

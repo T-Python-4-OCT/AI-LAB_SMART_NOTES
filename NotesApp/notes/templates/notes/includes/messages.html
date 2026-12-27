@@ -1,0 +1,6 @@
+{% for message in messages %}
+  <p class="message {{ message.tags }}" role="status">
+    {% if message.level == DEFAULT_MESSAGE_LEVELS.SUCCESS %}<svg aria-hidden="true"><use href="#i-check"/></svg>{% else %}<svg aria-hidden="true"><use href="#i-alert"/></svg>{% endif %}
+    {{ message }}
+  </p>
+{% endfor %}

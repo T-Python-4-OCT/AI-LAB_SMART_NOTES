@@ -1,0 +1,10 @@
+<header>
+  <nav>
+    <a class="brand" href="{% url 'note_list' %}"><span class="tile"><svg aria-hidden="true"><use href="#i-book"/></svg></span>Smart Notes</a>
+    <div class="nav-links">
+      <a href="{% url 'note_list' %}" {% if page != 'ask_notes' and page != 'note_create' %}class="active"{% endif %}><svg aria-hidden="true"><use href="#i-list"/></svg> My Notes</a>
+      <a href="{% url 'ask_notes' %}" {% if page == 'ask_notes' %}class="active"{% endif %}><svg aria-hidden="true"><use href="#i-spark"/></svg> Ask AI</a>
+      <a class="button" href="{% url 'note_create' %}"><svg aria-hidden="true"><use href="#i-plus"/></svg> New Note</a>
+    </div>
+  </nav>
+</header>

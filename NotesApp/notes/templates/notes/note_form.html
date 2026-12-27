@@ -1,13 +1,33 @@
 {% extends "notes/base.html" %}
-
-{% block title %}New note{% endblock %}
-
+{% block title %}{% if form.instance.pk %}Edit{% else %}New{% endif %} Note{% endblock %}
 {% block content %}
-<h1>New note</h1>
-
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Save</button>
-</form>
+<div class="narrow">
+  <a class="back" href="{% url 'note_list' %}"><svg aria-hidden="true"><use href="#i-back"/></svg> All notes</a>
+  <div class="heading">
+    {% if form.instance.pk %}
+      <h1>Edit Note</h1>
+      <p>Update your saved note.</p>
+    {% else %}
+      <h1>New Note</h1>
+      <p>Capture a new idea or study topic.</p>
+    {% endif %}
+  </div>
+  <form class="card editor" method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <label for="{{ form.title.id_for_label }}">Note title</label>
+    {{ form.title }}
+    {{ form.title.errors }}
+    <label for="{{ form.body.id_for_label }}">Content</label>
+    {{ form.body }}
+    {{ form.body.errors }}
+    {% if form.instance.pk %}
+      <p class="privacy">Changing the text clears the old summary and tags.</p>
+    {% endif %}
+    <div class="row end">
+      <a class="button secondary" href="{% if form.instance.pk %}{% url 'note_detail' form.instance.pk %}{% else %}{% url 'note_list' %}{% endif %}">Cancel</a>
+      <button><svg aria-hidden="true"><use href="#i-check"/></svg> Save Note</button>
+    </div>
+  </form>
+</div>
 {% endblock %}

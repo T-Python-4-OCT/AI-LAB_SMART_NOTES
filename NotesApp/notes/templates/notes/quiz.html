@@ -1,0 +1,55 @@
+{% extends "notes/base.html" %}
+{% block title %}Quiz Me{% endblock %}
+{% block content %}
+{% url 'note_detail' note.pk as back %}
+<a class="back" href="{{ back }}"><svg aria-hidden="true"><use href="#i-back"/></svg> Back to note</a>
+<div class="heading">
+  <div class="row">
+    <h1>Quiz Me</h1>
+    <span class="pill">{{ form.fields|length }} questions</span>
+  </div>
+  <p dir="auto">{{ note.title }}</p>
+</div>
+{% if results %}
+  <section class="card center">
+    <h2>Your score</h2>
+    <strong class="score">{{ score }} / {{ results|length }}</strong>
+    {% if score == results|length %}Excellent work!{% else %}Review the answers below.{% endif %}
+  </section>
+  {% for result in results %}
+    <section class="card result {% if result.correct %}success{% else %}error{% endif %}">
+      <h3>Question {{ forloop.counter }} · {% if result.correct %}Correct{% else %}Incorrect{% endif %}</h3>
+      <p>You chose <bdi>{{ result.selected }}</bdi></p>
+      <p>Correct answer <strong><bdi>{{ result.answer }}</bdi></strong></p>
+      <p dir="auto">{{ result.explanation }}</p>
+    </section>
+  {% endfor %}
+  {% include "notes/includes/privacy.html" %}
+  <form class="row spread" method="post" data-ai>
+    {% csrf_token %}
+    <a class="button secondary" href="{{ back }}">Back to note</a>
+    <button>Retry Quiz</button>
+  </form>
+{% else %}
+  <p>Choose the word that completes each sentence exactly as written in your note.</p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="grade">
+    <input type="hidden" name="attempt" value="{{ attempt }}">
+    {% for field in form %}
+      <fieldset class="card">
+        <legend>
+          <small>Question {{ forloop.counter }} of {{ form.fields|length }}</small>
+          <bdi>{{ field.label }}</bdi>
+        </legend>
+        {{ field.errors }}
+        {{ field }}
+      </fieldset>
+    {% endfor %}
+    <div class="row spread">
+      <a class="button secondary" href="{{ back }}">Back to note</a>
+      <button>Check Answers</button>
+    </div>
+  </form>
+{% endif %}
+{% endblock %}

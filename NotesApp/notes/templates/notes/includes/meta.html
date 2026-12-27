@@ -1,0 +1,4 @@
+<div class="meta row">
+  <time datetime="{{ note.created_at|date:'c' }}"><svg aria-hidden="true"><use href="#i-date"/></svg> {{ note.created_at|date:"M j, Y" }}</time>
+  {% if note.tags %}<span class="tags">{{ note.tags }}</span>{% endif %}
+</div>

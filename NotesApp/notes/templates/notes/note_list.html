@@ -1,13 +1,45 @@
 {% extends "notes/base.html" %}
-
 {% block content %}
-<h1>Smart Notes</h1>
-
-<ul>
+<div class="row spread heading">
+  <div>
+    <h1>My Notes</h1>
+    <p>Organize your thoughts and study smarter.</p>
+  </div>
+  {% include "notes/includes/mode.html" %}
+</div>
+<form method="get" class="input-row" role="search">
+  <svg aria-hidden="true"><use href="#i-search"/></svg>
+  <input type="text" name="q" dir="auto" value="{{ query }}" aria-label="Search notes" placeholder="Search your notes...">
+  {% if query %}<a class="clear" href="{% url 'note_list' %}">Clear</a>{% endif %}
+  <button>Search</button>
+</form>
+<p class="count">{{ notes|length }} note{{ notes|length|pluralize }}</p>
+<ul class="notes">
   {% for note in notes %}
-    <li><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></li>
+    <li>
+      <a class="card note" href="{% url 'note_detail' note.pk %}">
+        <span class="tile {% cycle 'purple' 'green' 'orange' 'blue' %}"><svg aria-hidden="true"><use href="#i-note"/></svg></span>
+        <div>
+          <h2 dir="auto">{{ note.title }}</h2>
+          <p class="preview" dir="auto">{{ note.body }}</p>
+          {% include "notes/includes/meta.html" %}
+        </div>
+        <svg aria-hidden="true"><use href="#i-right"/></svg>
+      </a>
+    </li>
   {% empty %}
-    <li>No notes found.</li>
+    <li class="card center">
+      <span class="tile"><svg aria-hidden="true"><use href="#i-book"/></svg></span>
+      {% if query %}
+        <h2>No notes found.</h2>
+        <p>Try another keyword.</p>
+        <a class="button" href="{% url 'note_list' %}">Clear Search</a>
+      {% else %}
+        <h2>Your notebook is empty</h2>
+        <p>Create your first note to get started.</p>
+        <a class="button" href="{% url 'note_create' %}"><svg aria-hidden="true"><use href="#i-plus"/></svg> New Note</a>
+      {% endif %}
+    </li>
   {% endfor %}
 </ul>
 {% endblock %}
