@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from .models import Note
 
@@ -56,3 +56,26 @@ class NoteTests(TestCase):
 
         response = self.client.get(reverse("note_list"), {"q": "shopping"})
         self.assertContains(response, "Shopping")
+
+    def test_get_delete_page_does_not_delete_the_note(self):
+        response = self.client.get(
+            reverse("note_delete", args=[self.note.pk])
+        )
+
+        self.assertContains(response, "Python lists")
+        self.assertContains(response, "csrfmiddlewaretoken")
+        self.assertTrue(Note.objects.filter(pk=self.note.pk).exists())
+
+    def test_post_deletes_the_note(self):
+        client = Client(enforce_csrf_checks=True)
+        delete_url = reverse("note_delete", args=[self.note.pk])
+        get_response = client.get(delete_url)
+        csrf_token = get_response.cookies["csrftoken"].value
+
+        response = client.post(
+            delete_url,
+            {"csrfmiddlewaretoken": csrf_token}
+        )
+
+        self.assertRedirects(response, reverse("note_list"))
+        self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
