@@ -1,0 +1,23 @@
+{% extends "notes/base.html" %}
+{% block title %}AI Search · Smart Notes{% endblock %}
+{% block content %}
+<section class="sheet discovery">
+<small>AI Search · Across your library</small>
+<h1>Ask your knowledge.</h1>
+<p>{% include "notes/mode.html" %}. Search your existing notes using matching excerpts. Check the linked passages for accuracy.</p>
+<form method="post" data-ai id="research">{% csrf_token %}
+<label for="question">Your question</label>
+<textarea name="question" id="question" maxlength="500" required>{{ question }}</textarea>
+<button>Ask AI</button>
+</form>
+<p>Try a question</p>
+{% for example in examples %}<button type="submit" data-example form="research" name="example" value="{{ example }}" formnovalidate>{{ example }}</button>{% endfor %}
+{% if result %}
+<section class="answer"><small>{{ offline|yesno:"Practice preview,Gemini response" }}</small><h2>AI answer</h2><p class="prose" id="finding">{{ result.answer }}</p><button data-copy="finding" hidden>Copy</button>
+{% if result.sources %}<h3>Verified sources</h3><p>Each link opens a retrieved note. Review the evidence before relying on the answer.</p>{% endif %}
+{% for source in result.sources %}
+<a class="card" href="{% url 'note_detail' source.id %}"><strong>{{ source.title }}</strong><p>{{ source.excerpt }}</p><b>Open Note ↗</b></a>
+{% endfor %}</section>
+{% elif not has_notes %}<p>Your library is empty. <a href="{% url 'note_create' %}">Write a note</a> to get started.</p>{% endif %}
+</section>
+{% endblock %}

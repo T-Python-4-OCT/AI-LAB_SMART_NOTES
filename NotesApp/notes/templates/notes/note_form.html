@@ -1,13 +1,9 @@
 {% extends "notes/base.html" %}
-
-{% block title %}New note{% endblock %}
-
+{% block title %}Writing desk · Smart Notes{% endblock %}
 {% block content %}
-<h1>New note</h1>
-
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Save</button>
-</form>
-{% endblock %}
+<section class="sheet editor"><small>Writing desk</small>
+<h1>{% if form.instance.pk %}Edit note{% else %}New note{% endif %}</h1>
+<form method="post">{% csrf_token %}{{ form.as_p }}
+<output id="counter" for="id_body"></output><p>AI tools support notes up to 20,000 characters.</p><div class="actions"><button>Save note</button>
+<a href="{% if form.instance.pk %}{% url 'note_detail' form.instance.pk %}{% else %}{% url 'note_list' %}#library{% endif %}">Cancel</a></div></form>
+</section>{% endblock %}

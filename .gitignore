@@ -59,8 +59,8 @@ cover/
 # Django stuff:
 *.log
 local_settings.py
-db.sqlite3
-db.sqlite3-journal
+*.sqlite3
+*.sqlite3-*
 
 # Flask stuff:
 instance/
@@ -221,3 +221,24 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local browser review captures
+/NotesApp/review/
+
+# Local environment variants, credentials and scratch files
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+service-account*.json
+*.sqlite
+*.sqlite-*
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.tmp
+*.temp
+*.swp
+*~

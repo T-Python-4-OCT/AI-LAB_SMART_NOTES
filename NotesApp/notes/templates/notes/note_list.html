@@ -1,13 +1,58 @@
 {% extends "notes/base.html" %}
-
+{% load static %}
+{% block mast %}hero{% endblock %}
+{% block photograph %}{% if photo %}<img fetchpriority="high" alt="" width="1344" height="756" src="{% static 'notes/images/mediterranean-bg.jpeg' %}">{% endif %}
+{% endblock %}
+{% block introduction %}
+<div class="intro">
+<svg class="sprig" viewBox="0 0 84 32" aria-hidden="true">
+<path d="M7 27Q45 27 72 6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+<path d="M31 24Q14 24 11 10Q26 10 31 24M48 19Q32 18 32 3Q46 5 48 19M54 16Q55 1 75 3Q68 15 54 16M42 22Q57 15 69 25Q57 32 42 22"/>
+<ellipse cx="34" cy="27" rx="6" ry="4" fill="var(--sun)"/>
+</svg>
+<small>YOUR KNOWLEDGE GARDEN</small>
+<h1>Let your ideas <i>grow.</i></h1>
+<p>Capture your thoughts, discover connections, and turn knowledge into understanding.</p>
+<div class="actions">
+<a class="btn clay" href="{% url 'note_create' %}">Create a Note</a>
+<a class="btn outline" href="{% url 'ai_search' %}">{% include 'notes/icon.html' with icon='spark' %} Ask Your Notes</a>
+</div></div>
+{% endblock %}
 {% block content %}
-<h1>Smart Notes</h1>
-
-<ul>
-  {% for note in notes %}
-    <li><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></li>
-  {% empty %}
-    <li>No notes found.</li>
-  {% endfor %}
-</ul>
+<nav class="shortcuts" aria-label="Quick actions">
+<a href="{% url 'note_create' %}">{% include 'notes/icon.html' with icon='write' %}<strong>Write a Note</strong>Capture a thought</a>
+<a href="{% url 'ai_search' %}">{% include 'notes/icon.html' with icon='spark' %}<strong>AI Search</strong>Find answers with sources</a>
+<a href="#library">{% include 'notes/icon.html' with icon='book' %}<strong>Explore Library</strong>Read, summarize &amp; study</a>
+<a href="{% url 'insights' %}{% if offline %}?mode=practice{% endif %}">{% include 'notes/icon.html' with icon='chart' %}<strong>AI Insights</strong>Review usage &amp; speed</a>
+</nav>
+<section id="library">
+<div class="bar"><div><h2>Your library</h2><p>Find a note by title or text, or open it to study.</p></div>
+<div class="overview">
+<span>{% include "notes/icon.html" with icon="book" %}<b>{{ count }}</b> Total notes</span>
+<span>{% include "notes/icon.html" with icon="points" %}<b>{{ summarized }}</b> Summarized notes</span>
+<span>{% include "notes/icon.html" with icon="write" %}<b>{{ tagged }}</b> Tagged notes</span>
+<span>{% include "notes/icon.html" with icon="spark" %}<b>{{ activity }}</b> AI requests</span>
+</div></div>
+<form method="get" action="#library" class="keyword" role="search">
+<input type="search" name="q" maxlength="200" aria-label="Keyword search" value="{{ search_query }}" placeholder="Search titles and text">
+<select name="sort" aria-label="Sort notes, then press Search">
+<option value="newest">Newest first</option>
+<option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest first</option>
+<option value="title" {% if sort == 'title' %}selected{% endif %}>Title A–Z</option>
+</select>
+<button>Search</button>
+{% if search_query or sort != 'newest' %}<a href="{% url 'note_list' %}#library">Clear</a>{% endif %}
+</form>
+<p>{{ notes|length }} results{% if search_query %} for “{{ search_query }}”{% endif %}</p>
+<div class="grid library">
+{% for note in notes %}
+<article class="card">
+<small>{{ note.created_at|date:"d M Y" }}</small>
+<h3 dir="auto"><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></h3>
+<p dir="auto">{{ note.body|truncatechars:150 }}</p>
+{% include "notes/tags.html" %}
+<div class="actions"><a href="{% url 'note_detail' note.pk %}">Open Note</a><a href="{% url 'note_detail' note.pk %}#studio">Study Studio ↗</a><a href="{% url 'note_edit' note.pk %}">Edit</a></div>
+</article>
+{% empty %}<section class="sheet"><h3>No notes found.</h3>{% if search_query %}<p>Try a shorter keyword.</p>{% endif %}<a class="btn" href="{% url 'note_create' %}">Create a Note</a></section>{% endfor %}
+</div></section>
 {% endblock %}

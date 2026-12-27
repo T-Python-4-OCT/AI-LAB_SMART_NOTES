@@ -1,0 +1,32 @@
+{% extends "notes/base.html" %}
+{% block title %}AI Insights · Smart Notes{% endblock %}
+{% block content %}
+<small>Activity journal</small><h1>AI Insights</h1>
+<div class="actions modes"><a class="btn" {% if not practice %}aria-current="page"{% endif %} href="?mode=live">Gemini</a><a class="btn" {% if practice %}aria-current="page"{% endif %} href="?mode=practice">Practice</a></div>
+<h2>{{ practice|yesno:"Practice,Gemini" }} activity</h2>
+{% if total %}
+<div class="stats">
+<div>Requests<b>{{ total }}</b></div>
+<div>Successful · {% widthratio success total 100 %}%<b>{{ success }}</b></div>
+<div>Failed · {% widthratio failed total 100 %}%<b>{{ failed }}</b></div>
+<div>Mean latency<b>{{ average|floatformat:1 }} ms</b></div>
+<div>Tokens · {{ metered }} measured<b>{{ tokens|default_if_none:"N/A" }}</b></div>
+<div>USD estimate · {{ priced }} priced<b>{{ cost|floatformat:"-10"|default:"N/A" }}</b></div>
+</div>
+<p>Latency is time per action in milliseconds. Tokens are units of text processed by the model. Totals include available data only. Cost uses configured token prices and may differ from billing. N/A means unavailable.</p>
+<div class="grid">
+<section class="sheet"><h2>By feature</h2>
+{% for row in features %}<label>{{ row.feature }} · {{ row.n }}<meter max="{{ total }}" value="{{ row.n }}"></meter></label>{% endfor %}
+</section>
+{% if days %}<section class="sheet"><h2>Mean response time</h2>
+{% for row in days %}<label>{{ row.day }} · {{ row.ms|floatformat:1 }} ms<meter max="{{ peak }}" value="{{ row.ms }}"></meter></label>{% endfor %}
+</section>{% endif %}</div>
+<h2>Recent requests</h2><div class="journal">
+{% for row in recent %}<article class="entry"><strong>{{ row.feature }} · {{ row.success|yesno:"Success,Failed" }}</strong>
+<span>{{ row.created_at|date:"d M Y H:i" }} UTC · {{ row.model }}</span>
+<span>{{ row.duration_ms|floatformat:1 }} ms · In {{ row.input_tokens|default_if_none:"N/A" }} / Out {{ row.output_tokens|default_if_none:"N/A" }}</span></article>{% endfor %}
+</div>
+{% else %}<p class="sheet">No requests in this mode yet. Try an AI action on a note.</p>{% endif %}
+<details><summary>How can I check answer quality?</summary>
+<p>Speed and success measure completed requests. To compare answers with expected results, run <code>python manage.py evaluate_ai</code> in NotesApp. The default evaluation checks practice responses offline.</p></details>
+{% endblock %}

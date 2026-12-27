@@ -1,10 +1,24 @@
 {% extends "notes/base.html" %}
-
-{% block title %}{{ note.title }}{% endblock %}
-
+{% block title %}{{ note.title }} · Smart Notes{% endblock %}
 {% block content %}
-<h1>{{ note.title }}</h1>
-<p>{{ note.created_at|date:"j M Y" }}</p>
-
-{{ note.body|linebreaks }}
+<div class="bar"><a href="{% url 'note_list' %}#library">← Library</a>
+<div class="actions"><a href="#studio">Study Studio ↓</a><a href="{% url 'note_edit' note.pk %}">Edit</a><a href="{% url 'note_delete' note.pk %}">Delete</a></div></div>
+<div class="desk">
+<article class="sheet reading"><small>Original · {{ note.created_at|date:"j M Y" }}</small>
+<h1>{{ note.title }}</h1>{% include "notes/tags.html" %}<div class="prose" dir="auto">{{ note.body }}</div></article>
+<aside aria-label="AI tools"><small>Note assistant</small>
+<p>{% include "notes/mode.html" %}. Check generated text for accuracy.</p>
+<section id="summary"><h2>AI Summary</h2>
+{% if note.summary %}<p id="abstract" class="prose">{{ note.summary }}</p>
+<button type="button" data-copy="abstract" hidden>Copy</button>{% else %}<p>Save a short overview of this note.</p>{% endif %}
+<form data-ai method="post" action="{% url 'note_summarize' note.pk %}">{% csrf_token %}<button>Generate Summary</button></form></section>
+<section id="ask"><h2>Ask AI</h2>
+<form data-ai method="post" action="{% url 'note_ask' note.pk %}#ask">{% csrf_token %}
+<label for="question">Question about this note</label>
+<textarea id="question" name="question" maxlength="500" rows="3" required>{{ question }}</textarea><button>Ask AI</button></form>
+{% if answer %}<div class="answer"><h3>AI Answer</h3><p id="reply" class="prose">{{ answer }}</p><button data-copy="reply" hidden>Copy</button></div>{% endif %}
+</section><section><h2>AI Tags</h2><p>Save 3–5 validated tags for discovery.</p>{% include "notes/tags.html" %}
+<form data-ai method="post" action="{% url 'note_tags' note.pk %}">{% csrf_token %}<button>Generate Tags</button></form></section>
+</aside>
+</div>{% include "notes/studio.html" %}
 {% endblock %}

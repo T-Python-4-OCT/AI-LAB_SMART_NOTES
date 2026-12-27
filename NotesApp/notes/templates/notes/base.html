@@ -1,25 +1,38 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Smart Notes{% endblock %}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #222; }
-    a { color: #0b5cad; }
-    input[type=text], textarea { width: 100%; box-sizing: border-box; padding: 0.5rem; font: inherit; }
-    button { padding: 0.5rem 1rem; font: inherit; cursor: pointer; }
-    .box { background: #eef5fc; border-radius: 8px; padding: 0.75rem 1rem; margin: 1rem 0; }
-    .message { background: #fdecea; border-radius: 8px; padding: 0.75rem 1rem; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{% block title %}Smart Notes · The Knowledge Garden{% endblock %}</title>
+<link rel="icon" href="{% static 'notes/mark.svg' %}">
+<link rel="stylesheet" href="{% static 'notes/css/main.css' %}">
+<script defer src="{% static 'notes/js/main.js' %}"></script>
 </head>
 <body>
-  <p><a href="{% url 'note_list' %}">All notes</a> | <a href="{% url 'note_create' %}">New note</a></p>
-
-  {% for message in messages %}
-    <p class="message">{{ message }}</p>
-  {% endfor %}
-
-  {% block content %}{% endblock %}
-</body>
-</html>
+{% include 'notes/icons.html' %}
+<a class="skip" href="#main">Skip to content</a>
+<div class="{% block mast %}mast{% endblock %}">
+{% block photograph %}{% endblock %}
+<header>
+<a class="brand" href="{% url 'note_list' %}">
+<img src="{% static 'notes/mark.svg' %}" width="43" height="47" alt="">Smart <i>Notes</i></a>
+<span class="mode">{{ offline|yesno:"Practice,Gemini live" }}</span>
+<button hidden id="menu" aria-expanded="false" aria-controls="links">Menu</button>
+{% with page=request.resolver_match.url_name %}
+<nav id="links">
+<a {% if page == 'note_list' %}aria-current="page"{% endif %} href="{% url 'note_list' %}#library">Library</a>
+<a {% if page == 'ai_search' %}aria-current="page"{% endif %} href="{% url 'ai_search' %}">AI Search</a>
+<a {% if page == 'insights' %}aria-current="page"{% endif %} href="{% url 'insights' %}{% if offline %}?mode=practice{% endif %}">AI Insights</a>
+<a class="btn" {% if page == 'note_create' %}aria-current="page"{% endif %} href="{% url 'note_create' %}">＋ New Note</a>
+</nav>{% endwith %}
+</header>
+{% block introduction %}{% endblock %}
+</div>
+<main id="main">
+{% for message in messages %}<p role="alert" class="message {{ message.tags }}">{{ message }}</p>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+<footer>Smart Notes · The Knowledge Garden <span>{% include "notes/mode.html" %}</span></footer>
+</body></html>
