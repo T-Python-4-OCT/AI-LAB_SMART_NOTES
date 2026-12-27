@@ -1,6 +1,12 @@
-from django.test import TestCase
-from django.urls import reverse
+from unittest.mock import patch
 
+import httpx2
+from django.test import SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
+from google import genai
+from google.genai import types
+
+from . import ai
 from .models import Note
 
 
@@ -38,3 +44,56 @@ class NoteTests(TestCase):
         self.assertTrue(Note.objects.filter(pk=self.note.pk).exists())
         self.client.post(url)
         self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
+
+
+@override_settings(GEMINI_API_KEY="test")
+class GeminiCallTests(SimpleTestCase):
+    """The real SDK, talking to a pretend server."""
+
+    def call(self, status=200, text="Hello", finish="STOP", reply_type=None, network_error=None,
+             error_text="secret details", blocked=False):
+        def server(request):
+            if network_error:
+                raise network_error("failed", request=request)
+            if status != 200:
+                return httpx2.Response(status, json={"error": {"code": status, "message": error_text}})
+            if blocked:
+                return httpx2.Response(200, json={"promptFeedback": {"blockReason": "SAFETY"}})
+            return httpx2.Response(200, json={"candidates": [
+                {"content": {"role": "model", "parts": [{"text": text}]}, "finishReason": finish}
+            ]})
+
+        client = genai.Client(api_key="test", http_options=types.HttpOptions(
+            httpx_client=httpx2.Client(transport=httpx2.MockTransport(server)),
+        ))
+        with patch("notes.ai.genai.Client", return_value=client):
+            return ai._call_gemini("Hi", reply_type)
+
+    def test_good_replies(self):
+        self.assertEqual(self.call(), "Hello")
+
+    @override_settings(GEMINI_API_KEY="")
+    def test_missing_key(self):
+        with self.assertRaisesMessage(ai.AIError, "GEMINI_API_KEY"):
+            ai._call_gemini("Hi")
+
+    def test_problems_become_friendly_errors(self):
+        problems = [
+            ({"status": 403}, "key"),
+            ({"status": 400, "error_text": "API key not valid."}, "key"),
+            ({"status": 400}, "could not process"),
+            ({"status": 429}, "free AI limit"),
+            ({"status": 503}, "busy"),
+            ({"network_error": httpx2.ConnectError}, "internet"),
+            ({"network_error": httpx2.ReadTimeout}, "too long"),
+            ({"blocked": True}, "declined"),
+            ({"finish": "SAFETY"}, "declined"),
+            ({"finish": "MAX_TOKENS"}, "did not finish"),
+            ({"text": ""}, "empty"),
+        ]
+        for problem, expected in problems:
+            with self.subTest(problem=problem):
+                with self.assertRaises(ai.AIError) as caught:
+                    self.call(**problem)
+                self.assertIn(expected, str(caught.exception))
+                self.assertNotIn("secret details", str(caught.exception))
