@@ -107,6 +107,10 @@ class AIErrorTests(TestCase):
         response = self.summarize_with(side_effect=api_error(anthropic.InternalServerError, 500))
         self.assert_friendly(response, "The AI service has a problem.")
 
+    def test_no_credit(self):
+        response = self.summarize_with(side_effect=api_error(anthropic.APIStatusError, 402))
+        self.assert_friendly(response, "does not have enough credit")
+
     def test_no_internet(self):
         response = self.summarize_with(side_effect=anthropic.APIConnectionError(request=REQUEST))
         self.assert_friendly(response, "Cannot reach the AI service.")

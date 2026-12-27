@@ -19,7 +19,9 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Secrets and AI options live in NotesApp/.env, which git never commits.
-load_dotenv(BASE_DIR / ".env")
+# override=True: the values in .env win over variables already set on the computer
+# (for example a global ANTHROPIC_BASE_URL left by another tool).
+load_dotenv(BASE_DIR / ".env", override=True)
 
 AI_MODEL = os.getenv("AI_MODEL", "claude-opus-5-6")
 AI_PRACTICE_MODE = os.getenv("AI_PRACTICE_MODE") == "on"

@@ -37,6 +37,8 @@ def friendly_error(error):
         return AIError("Too many requests. Wait a minute and try again.")
     if isinstance(error, anthropic.NotFoundError):
         return AIError("The AI model was not found. Check AI_MODEL in your .env file.")
+    if isinstance(error, anthropic.APIStatusError) and error.status_code == 402:
+        return AIError("Your AI account does not have enough credit. Add credit and try again.")
     if isinstance(error, anthropic.BadRequestError):
         return AIError("The AI service did not accept the request. Check your API credit balance.")
     if isinstance(error, anthropic.APIStatusError):
