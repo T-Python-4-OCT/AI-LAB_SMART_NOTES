@@ -19,10 +19,13 @@ class AIError(Exception):
 
 def get_client():
     """Return an AI client, or raise AIError when the key is missing."""
-    key = os.getenv("ANTHROPIC_API_KEY", "").strip()
-    if not key or key == "paste-your-key-here":
-        raise AIError("No API key found. Add ANTHROPIC_API_KEY to your .env file.")
-    return anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
+    # ANTHROPIC_API_KEY is a Claude Console key. ANTHROPIC_AUTH_TOKEN is used for
+    # OpenRouter, together with ANTHROPIC_BASE_URL (see .env.example).
+    keys = [os.getenv("ANTHROPIC_API_KEY", ""), os.getenv("ANTHROPIC_AUTH_TOKEN", "")]
+    if not any(key.strip() and not key.startswith("paste-your-") for key in keys):
+        raise AIError("No API key found. Add your key to the .env file.")
+    # The SDK reads the key and ANTHROPIC_BASE_URL from the environment.
+    return anthropic.Anthropic()
 
 
 def friendly_error(error):

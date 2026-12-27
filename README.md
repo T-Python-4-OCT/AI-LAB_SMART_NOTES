@@ -47,6 +47,17 @@ The app reads its AI settings from `NotesApp/.env`. Git never commits this file 
 | `ANTHROPIC_API_KEY` | Your key from the [Claude Console](https://platform.claude.com). Paste it with no spaces and no quotes. Never put it in code, HTML or chat. |
 | `AI_MODEL` | Optional. The Claude model to use. The default is `claude-opus-5-6`, and `claude-haiku-5-5` is much cheaper. |
 
+### Using an OpenRouter key instead
+
+The app can also reach Claude through [OpenRouter](https://openrouter.ai). The SDK stays the same, and only the address and the key change.
+Leave `ANTHROPIC_API_KEY` empty and add:
+
+| Key | Value |
+| --- | --- |
+| `ANTHROPIC_BASE_URL` | `https://openrouter.ai/api` |
+| `ANTHROPIC_AUTH_TOKEN` | Your OpenRouter key (`sk-or-...`) |
+| `AI_MODEL` | `anthropic/claude-opus-5.6`, the same model as the course (`anthropic/claude-haiku-5.5` is cheaper) |
+
 To use the real AI, put your key in `.env`, set `AI_PRACTICE_MODE=off`, and **restart the server**: Django reads `.env` only when it starts.
 If your key ever leaks, delete it in the Console and create a new one.
 

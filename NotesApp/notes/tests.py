@@ -91,7 +91,7 @@ class AIErrorTests(TestCase):
         self.assertEqual(self.note.summary, "")
 
     def test_missing_key(self):
-        with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": ""}):
+        with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "", "ANTHROPIC_AUTH_TOKEN": ""}):
             response = self.client.post(self.url, follow=True)
         self.assert_friendly(response, "No API key found.")
 
@@ -304,3 +304,25 @@ class TranslateTests(TestCase):
     def test_practice_mode(self):
         response = self.client.post(self.url, {"language": "English"})
         self.assertContains(response, "Practice mode")
+
+
+@override_settings(AI_PRACTICE_MODE=False)
+class OpenRouterKeyTests(TestCase):
+    def setUp(self):
+        self.note = Note.objects.create(title="Python lists", body="A list keeps items in order.")
+        self.url = reverse("note_summarize", args=[self.note.pk])
+
+    @mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "", "ANTHROPIC_AUTH_TOKEN": "or-test-token"})
+    def test_auth_token_alone_is_enough(self):
+        with mock.patch("notes.ai.anthropic.Anthropic") as client_class:
+            client_class.return_value.messages.create.return_value = fake_reply("Lists keep order.")
+            response = self.client.post(self.url, follow=True)
+        self.assertContains(response, "Lists keep order.")
+
+    @mock.patch.dict(
+        os.environ,
+        {"ANTHROPIC_API_KEY": "", "ANTHROPIC_AUTH_TOKEN": "paste-your-openrouter-key-here"},
+    )
+    def test_placeholder_token_counts_as_missing(self):
+        response = self.client.post(self.url, follow=True)
+        self.assertContains(response, "No API key found.")
