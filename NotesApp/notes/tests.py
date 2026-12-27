@@ -154,3 +154,46 @@ class AskNoteTests(TestCase):
 
     def test_get_is_not_allowed(self):
         self.assertEqual(self.client.get(self.url).status_code, 405)
+
+
+@override_settings(AI_PRACTICE_MODE=False)
+@mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"})
+class TagTests(TestCase):
+    def setUp(self):
+        self.note = Note.objects.create(title="Python lists", body="A list keeps items in order.")
+        self.url = reverse("note_tags", args=[self.note.pk])
+
+    def tags_reply(self, tags, stop_reason="end_turn"):
+        reply = fake_reply("")
+        reply.stop_reason = stop_reason
+        reply.parsed_output = SimpleNamespace(tags=tags)
+        return reply
+
+    def test_tags_are_cleaned_and_saved(self):
+        with mock.patch("notes.ai.anthropic.Anthropic") as client_class:
+            client_class.return_value.messages.parse.return_value = self.tags_reply(
+                [" Python", "lists", "python", ""]
+            )
+            self.client.post(self.url)
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.tags, "python, lists")
+
+    def test_tag_error_keeps_old_tags(self):
+        self.note.tags = "old"
+        self.note.save()
+        with mock.patch("notes.ai.anthropic.Anthropic") as client_class:
+            client_class.return_value.messages.parse.return_value = self.tags_reply(
+                [], stop_reason="max_tokens"
+            )
+            response = self.client.post(self.url, follow=True)
+        self.assertContains(response, "The AI did not finish its answer.")
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.tags, "old")
+
+    def test_user_can_edit_tags(self):
+        self.client.post(
+            reverse("note_edit", args=[self.note.pk]),
+            {"title": "Python lists", "body": "A list keeps items in order.", "tags": "python, basics"},
+        )
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.tags, "python, basics")
