@@ -1,13 +1,50 @@
 {% extends "notes/base.html" %}
 
-{% block content %}
-<h1>Smart Notes</h1>
+{% block body_class %}hero-page{% endblock %}
 
-<ul>
-  {% for note in notes %}
-    <li><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></li>
-  {% empty %}
-    <li>No notes found.</li>
-  {% endfor %}
-</ul>
+{% block banner %}
+<div class="hero">
+  <div class="hero-text">
+    <h1>Notes that answer back</h1>
+    <p>Write it down once. Then search it, ask it questions, and mix it into new ideas.</p>
+  </div>
+  <div class="scene" aria-hidden="true">
+    <div class="sheet back"><b></b><i></i><i></i><i></i></div>
+    <div class="sheet front">
+      <strong>Team meeting</strong>
+      <i></i><i></i><i class="short"></i>
+      <p>Who designs the home page?</p>
+      <span class="marker">Sara will design it.</span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<h2 class="section-title">Your notes</h2>
+<div id="results">
+  <p class="quiet" role="status">
+    {% if notes %}{{ notes|length }} note{{ notes|length|pluralize }}{% endif %}
+  </p>
+
+  {% if notes %}
+  <ul class="cards">
+    {% for note in notes %}
+    <li>
+      <article class="card">
+        <div class="card-text">
+        <h2 dir="auto"><a href="{% url 'note_detail' note.pk %}" style="view-transition-name: note-{{ note.pk }}">{{ note.title }}</a></h2>
+        <p class="preview" dir="auto">{{ note.body|truncatewords:80 }}</p>
+        <div class="row">
+          <time datetime="{{ note.created_at|date:'Y-m-d' }}">{{ note.created_at|date:"j M Y" }}</time>
+        </div>
+        </div>
+      </article>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty"><h2>No notes yet</h2><p class="quiet">Write your first one. The AI can then summarize it, tag it and answer questions about it.</p><a class="button primary" href="{% url 'note_create' %}">Write a note</a></div>
+  {% endif %}
+</div>
 {% endblock %}

@@ -22,4 +22,4 @@ def note_create(request):
             return redirect("note_detail", pk=note.pk)
     else:
         form = NoteForm()
-    return render(request, "notes/note_form.html", {"form": form})
+    return render(request, "notes/note_form.html", {"form": form, "heading": "New note"})

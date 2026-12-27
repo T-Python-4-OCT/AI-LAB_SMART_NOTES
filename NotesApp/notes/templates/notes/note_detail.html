@@ -3,8 +3,13 @@
 {% block title %}{{ note.title }}{% endblock %}
 
 {% block content %}
-<h1>{{ note.title }}</h1>
-<p>{{ note.created_at|date:"j M Y" }}</p>
-
-{{ note.body|linebreaks }}
+<div class="desk">
+  <article class="paper">
+    <header dir="auto">
+      <h1 style="view-transition-name: note-{{ note.pk }}">{{ note.title }}</h1>
+      <p class="date"><bdi>{{ note.created_at|date:"j M Y" }}</bdi></p>
+    </header>
+    <div class="body" dir="auto">{{ note.body|linebreaks }}</div>
+  </article>
+</div>
 {% endblock %}
