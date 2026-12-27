@@ -1,7 +1,9 @@
 from django.contrib import messages
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
+from . import ai
 from .forms import NoteForm
 from .models import Note
 
@@ -36,6 +38,9 @@ def note_edit(request, pk):
     if request.method == "POST":
         form = NoteForm(request.POST, instance=note)
         if form.is_valid():
+            if form.has_changed() and note.summary:
+                note.summary = ""  # it described the old text
+                messages.info(request, "The note changed, so its old summary was removed.")
             form.save()
             return redirect("note_detail", pk=note.pk)
     else:
@@ -50,3 +55,17 @@ def note_delete(request, pk):
         messages.success(request, f"Deleted “{note.title}”.")
         return redirect("note_list")
     return render(request, "notes/note_confirm_delete.html", {"note": note})
+
+
+# AI features. Each one catches AIError and shows its friendly message.
+
+
+@require_POST
+def note_summarize(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+    try:
+        note.summary = ai.summarize(note)
+        note.save(update_fields=["summary"])
+    except ai.AIError as error:
+        messages.error(request, str(error))
+    return redirect("note_detail", pk=pk)

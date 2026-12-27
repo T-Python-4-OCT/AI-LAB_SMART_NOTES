@@ -6,5 +6,9 @@ class Note(models.Model):
     body = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
 
+    # Written by the AI
+    summary = models.TextField(blank=True)
+    tags = models.JSONField(default=list, blank=True)
+
     def __str__(self):
         return self.title

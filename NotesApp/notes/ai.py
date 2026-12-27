@@ -82,3 +82,11 @@ def _call_gemini(prompt, reply_type=None):
         logger.warning("Gemini sent JSON that does not fit: %s", text)
         raise AIError("The AI sent an answer we could not read. Please try again.")
     return response.parsed
+
+
+def _note_text(note):
+    return f'<note id="{note.pk}">\nTitle: {note.title}\n\n{note.body}\n</note>'
+
+
+def summarize(note):
+    return _call_gemini(f"{_note_text(note)}\n\nSummarize this note in one to three short sentences.")

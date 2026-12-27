@@ -33,10 +33,12 @@ class NoteTests(TestCase):
             self.assertContains(response, "Django")
             self.assertNotContains(response, "Python lists")
 
-    def test_edit_changes_the_note(self):
+    def test_edit_changes_the_note_and_removes_the_old_summary(self):
+        self.note.summary = "Old summary"
+        self.note.save()
         self.client.post(reverse("note_edit", args=[self.note.pk]), {"title": "Tuples", "body": "New"})
         self.note.refresh_from_db()
-        self.assertEqual((self.note.title, self.note.body), ("Tuples", "New"))
+        self.assertEqual((self.note.title, self.note.body, self.note.summary), ("Tuples", "New", ""))
 
     def test_delete_asks_first(self):
         url = reverse("note_delete", args=[self.note.pk])
@@ -44,6 +46,29 @@ class NoteTests(TestCase):
         self.assertTrue(Note.objects.filter(pk=self.note.pk).exists())
         self.client.post(url)
         self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
+
+
+class AIPageTests(TestCase):
+    """The pages, with a pretend answer in place of the real AI."""
+
+    def setUp(self):
+        self.note = Note.objects.create(title="Python lists", body="Lists keep order.")
+        self.other = Note.objects.create(title="School website", body="Sara designs it.")
+
+    def test_summary_is_saved(self):
+        with patch("notes.ai._call_gemini", return_value="Short version"):
+            response = self.client.post(reverse("note_summarize", args=[self.note.pk]), follow=True)
+        self.assertContains(response, "Short version")
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.summary, "Short version")
+
+    def test_every_ai_page_shows_a_friendly_error(self):
+        pages = [
+            (reverse("note_summarize", args=[self.note.pk]), {}),
+        ]
+        for url, data in pages:
+            with self.subTest(url=url), patch("notes.ai._call_gemini", side_effect=ai.AIError("AI is resting")):
+                self.assertContains(self.client.post(url, data, follow=True), "AI is resting")
 
 
 @override_settings(GEMINI_API_KEY="test")

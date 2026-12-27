@@ -15,6 +15,18 @@
       <a class="button danger" href="{% url 'note_delete' note.pk %}" data-dialog="delete-dialog">Delete</a>
     </div>
   </article>
+
+  <aside class="margin paper" aria-label="AI help">
+    <section id="summary" tabindex="-1" aria-live="polite">
+      <h2 class="keep">Summary</h2>
+      {% include "notes/_thinking.html" with text="Reading your note…" %}
+      {% if note.summary %}<div class="ai" dir="auto"><span class="marker">{{ note.summary|linebreaksbr }}</span></div>{% endif %}
+      <form class="keep" method="post" action="{% url 'note_summarize' note.pk %}" data-ai="#summary">
+        {% csrf_token %}
+        <button type="submit">{% if note.summary %}Summarize again{% else %}Summarize{% endif %}</button>
+      </form>
+    </section>
+  </aside>
 </div>
 
 <dialog id="delete-dialog" aria-labelledby="delete-title">
