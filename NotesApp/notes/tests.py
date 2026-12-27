@@ -115,4 +115,22 @@ class NoteTests(TestCase):
 
         self.assertContains(response, "A list keeps items in order.")
         mock_ai.assert_called_once() 
+        
+    
+    @patch("notes.views.suggest_tags")
+    def test_can_suggest_tags(self, mock_ai):
+        mock_ai.return_value = ["python", "django", "web"]
+
+        response = self.client.post(
+            reverse("note_tags", args=[self.note.pk])
+        )
+
+        self.note.refresh_from_db()
+
+        self.assertEqual(self.note.tags, "python, django, web")
+        self.assertRedirects(
+            response,
+            reverse("note_detail", args=[self.note.pk])
+        )
+        mock_ai.assert_called_once_with(self.note.body)
     

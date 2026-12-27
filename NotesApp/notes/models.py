@@ -6,6 +6,7 @@ class Note(models.Model):
     body = models.TextField()
     summary = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    tags = models.CharField(max_length=200, blank=True)
 
     def __str__(self):
         return self.title

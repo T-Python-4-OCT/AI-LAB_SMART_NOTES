@@ -43,7 +43,20 @@
   </div>
 {% endif %}
 
+<h2>Tags</h2>
+
+{% if note.tags %}
+    <div class="box">{{ note.tags }}</div>
+{% endif %}
+
+<form method="post" action="{% url 'note_tags' note.pk %}">
+    {% csrf_token %}
+    <button type="submit">Suggest tags</button>
+</form>
+
+
 <a href="{% url 'note_edit' note.pk %}">Edit</a>
 <a href="{% url 'note_delete' note.pk %}">Delete</a>
+
 
 {% endblock %}
