@@ -1,25 +1,96 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Smart Notes{% endblock %}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #222; }
-    a { color: #0b5cad; }
-    input[type=text], textarea { width: 100%; box-sizing: border-box; padding: 0.5rem; font: inherit; }
-    button { padding: 0.5rem 1rem; font: inherit; cursor: pointer; }
-    .box { background: #eef5fc; border-radius: 8px; padding: 0.75rem 1rem; margin: 1rem 0; }
-    .message { background: #fdecea; border-radius: 8px; padding: 0.75rem 1rem; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}Smart Notes{% endblock %}</title>
+
+    <link rel="stylesheet" href="{% static 'notes/style.css' %}">
+    <script src="{% static 'notes/script.js' %}" defer></script>
 </head>
+
 <body>
-  <p><a href="{% url 'note_list' %}">All notes</a> | <a href="{% url 'note_create' %}">New note</a></p>
 
-  {% for message in messages %}
-    <p class="message">{{ message }}</p>
-  {% endfor %}
+    <!-- Navigation -->
 
-  {% block content %}{% endblock %}
+    <header class="navbar">
+
+        <div class="nav-container">
+
+            <a href="{% url 'note_list' %}" class="brand">
+                <span class="brand-icon">S</span>
+                <span>Smart Notes</span>
+            </a>
+
+            <nav class="nav-links">
+
+                <a href="{% url 'note_list' %}"
+                   class="{% if request.resolver_match.url_name == 'note_list' %}active{% endif %}">
+                    Notes
+                </a>
+
+                <a href="{% url 'ask_notes' %}"
+                   class="{% if request.resolver_match.url_name == 'ask_notes' %}active{% endif %}">
+                    Ask AI
+                </a>
+
+                <button type="button"
+                        id="theme-toggle"
+                        class="theme-toggle"
+                        aria-label="Toggle dark mode"
+                        aria-pressed="false">
+                    <span id="theme-icon">☾</span>
+                </button>
+
+            </nav>
+
+        </div>
+
+    </header>
+
+
+    <!-- Main content -->
+
+    <main class="container">
+
+        {% for message in messages %}
+
+            <div class="message" role="alert">
+                {{ message }}
+            </div>
+
+        {% endfor %}
+
+        {% block content %}
+
+        {% endblock %}
+
+    </main>
+
+
+    <!-- AI loading -->
+
+    <div id="ai-loading"
+         class="loading-overlay"
+         role="status"
+         aria-live="polite"
+         hidden>
+
+        <div class="loading-dialog">
+
+            <div class="spinner"></div>
+
+            <h3>AI is working...</h3>
+
+            <p>Please wait for the response.</p>
+
+        </div>
+
+    </div>
+
 </body>
+
 </html>

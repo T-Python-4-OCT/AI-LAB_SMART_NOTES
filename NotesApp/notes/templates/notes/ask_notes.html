@@ -1,0 +1,97 @@
+{% extends "notes/base.html" %}
+
+{% block title %}Ask My Notes | Smart Notes{% endblock %}
+
+{% block content %}
+
+<div class="ask-page">
+
+    <!-- Back -->
+
+    <a href="{% url 'note_list' %}" class="back-link">
+        ← All notes
+    </a>
+
+
+    <!-- Page Header -->
+
+    <div class="page-heading">
+
+        <div>
+
+            <h1>Ask my notes</h1>
+
+            <p>Find answers across all your saved notes.</p>
+
+        </div>
+
+    </div>
+
+
+    <!-- Question Form -->
+
+    <section class="panel">
+
+        <form method="post" data-ai-form>
+
+            {% csrf_token %}
+
+            <label for="question">
+                Your question
+            </label>
+
+            <div class="ask-input">
+
+                <input
+                    type="text"
+                    id="question"
+                    name="question"
+                    maxlength="300"
+                    value="{{ question }}"
+                    placeholder="Ask anything about your notes..."
+                    required
+                >
+
+                <button type="submit" class="btn btn-primary">
+                    Ask
+                </button>
+
+            </div>
+
+        </form>
+
+
+        <!-- AI Answer -->
+
+        {% if answer %}
+
+            <div class="answer-card" dir="auto">
+
+                <span class="answer-label">
+                    Your question
+                </span>
+
+                <h2>{{ question }}</h2>
+
+                <hr>
+
+                <span class="answer-label">
+                    ✦ AI answer
+                </span>
+
+                {{ answer|linebreaks }}
+
+            </div>
+
+        {% endif %}
+
+
+        <p class="ai-notice">
+            AI-generated answers may contain mistakes.
+        </p>
+
+    </section>
+
+</div>
+
+{% endblock %}

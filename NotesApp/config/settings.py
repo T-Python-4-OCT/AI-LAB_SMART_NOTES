@@ -13,7 +13,14 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
+import os
+from dotenv import load_dotenv
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+load_dotenv(BASE_DIR / ".env")
+AI_MODEL = os.getenv("AI_MODEL", "claude-opus-5-6")
+AI_PRACTICE_MODE = os.getenv("AI_PRACTICE_MODE") == "on"
 
 
 # Quick-start development settings - unsuitable for production
