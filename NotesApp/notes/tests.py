@@ -7,6 +7,7 @@ import httpx2
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from .ai import search_notes
 from .models import Note
 
 REQUEST = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
@@ -197,3 +198,40 @@ class TagTests(TestCase):
         )
         self.note.refresh_from_db()
         self.assertEqual(self.note.tags, "python, basics")
+
+
+@override_settings(AI_PRACTICE_MODE=False)
+@mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"})
+class AskMyNotesTests(TestCase):
+    def setUp(self):
+        Note.objects.create(title="Meeting", body="Sara will design the home page.")
+        Note.objects.create(title="Shopping", body="Buy milk.")
+
+    @mock.patch("builtins.print")
+    def test_search_tool_finds_notes_by_word(self, _print):
+        result = search_notes.call({"word": "sara"})
+        self.assertIn("Title: Meeting", result)
+        self.assertNotIn("Shopping", result)
+        self.assertEqual(search_notes.call({"word": "zzz"}), "No notes found. Try another word.")
+
+    def test_answer_from_the_tool_runner_is_shown(self):
+        with mock.patch("notes.ai.anthropic.Anthropic") as client_class:
+            tool_runner = client_class.return_value.beta.messages.tool_runner
+            tool_runner.return_value.until_done.return_value = fake_reply("Sara designs it.")
+            response = self.client.post(reverse("ask_notes"), {"question": "Who designs the home page?"})
+        self.assertContains(response, "Sara designs it.")
+        self.assertEqual(tool_runner.call_args.kwargs["tools"], [search_notes])
+        self.assertEqual(tool_runner.call_args.kwargs["max_iterations"], 5)
+
+    def test_error_is_friendly(self):
+        with mock.patch("notes.ai.anthropic.Anthropic") as client_class:
+            tool_runner = client_class.return_value.beta.messages.tool_runner
+            tool_runner.return_value.until_done.side_effect = anthropic.APIConnectionError(request=REQUEST)
+            response = self.client.post(reverse("ask_notes"), {"question": "Who?"})
+        self.assertContains(response, "Cannot reach the AI service.")
+
+    def test_get_shows_the_form_only(self):
+        with mock.patch("notes.ai.anthropic.Anthropic") as client_class:
+            response = self.client.get(reverse("ask_notes"))
+        self.assertContains(response, "Ask my notes")
+        client_class.assert_not_called()

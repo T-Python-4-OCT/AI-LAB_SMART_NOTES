@@ -1,8 +1,12 @@
 import os
 
 import anthropic
+from anthropic import beta_tool
 from django.conf import settings
+from django.db.models import Q
 from pydantic import BaseModel, ValidationError
+
+from .models import Note
 
 SYSTEM = "You are a helpful study assistant. Use simple words."
 
@@ -114,3 +118,51 @@ def suggest_tags(note_text):
     if not tags:
         raise AIError("Could not get tags. Try again.")
     return tags[:5]
+
+
+SEARCH_SYSTEM = """Answer questions about the user's notes.
+Search the notes first, and use only what they say.
+If the answer is not there, say "The notes do not say."
+Use plain text and short sentences."""
+
+
+@beta_tool
+def search_notes(word: str) -> str:
+    """Find notes that contain a word in the title or in the text.
+
+    Args:
+        word: One word to look for, for example "meeting".
+    """
+    print("The AI searched for:", word)
+    notes = Note.objects.filter(Q(title__icontains=word) | Q(body__icontains=word))[:5]
+    if not notes:
+        return "No notes found. Try another word."
+    return "\n\n".join(f"Title: {note.title}\n{note.body}" for note in notes)
+
+
+def ask_all_notes(question):
+    """Let the AI search all notes with a tool, then answer the question."""
+    if settings.AI_PRACTICE_MODE:
+        return PRACTICE_ANSWER
+
+    client = get_client()
+    try:
+        runner = client.beta.messages.tool_runner(
+            model=settings.AI_MODEL,
+            max_tokens=2000,
+            max_iterations=5,  # at most 5 calls to the AI for one question
+            thread=False,  # send the whole conversation each time (works with local models too)
+            output_config={"effort": "low"},
+            system=SEARCH_SYSTEM,
+            tools=[search_notes],
+            messages=[{"role": "user", "content": question}],
+        )
+        response = runner.until_done()
+    except anthropic.APIError as error:
+        raise friendly_error(error) from error
+
+    check_finished(response)
+    answer = get_text(response).strip()
+    if not answer:
+        raise AIError("The AI sent an empty answer. Try again.")
+    return answer

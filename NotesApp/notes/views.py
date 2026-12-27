@@ -3,7 +3,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .ai import AIError, ask_ai, suggest_tags
+from .ai import AIError, ask_ai, ask_all_notes, suggest_tags
 from .forms import NoteForm
 from .models import Note
 
@@ -100,3 +100,17 @@ def note_tags(request, pk):
     except AIError as error:
         messages.error(request, str(error))
     return redirect("note_detail", pk=note.pk)
+
+
+def ask_notes(request):
+    question = ""
+    answer = ""
+    # GET only shows the form; the AI runs on POST.
+    if request.method == "POST":
+        question = request.POST.get("question", "").strip()[:300]
+        if question:
+            try:
+                answer = ask_all_notes(question)
+            except AIError as error:
+                messages.error(request, str(error))
+    return render(request, "notes/ask_notes.html", {"question": question, "answer": answer})
