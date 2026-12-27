@@ -10,3 +10,7 @@ class Note(models.Model):
 
     def __str__(self):
         return self.title
+
+    def tag_list(self):
+        """Return the tags as a list, for showing them one by one."""
+        return [tag.strip() for tag in self.tags.split(",") if tag.strip()]
