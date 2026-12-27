@@ -1,0 +1,13 @@
+{% extends "notes/base.html" %}
+
+{% block title %}Delete note{% endblock %}
+
+{% block content %}
+<h1>Delete "{{ note.title }}"?</h1>
+<p>You cannot undo this.</p>
+<form method="post">
+  {% csrf_token %}
+  <button type="submit">Delete</button>
+  <a href="{% url 'note_detail' note.pk %}">Cancel</a>
+</form>
+{% endblock %}

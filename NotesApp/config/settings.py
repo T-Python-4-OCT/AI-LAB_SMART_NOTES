@@ -10,10 +10,19 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# AI settings. The secret key stays in the .env file, never in this file.
+load_dotenv(BASE_DIR / ".env")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+AI_MODEL = os.getenv("AI_MODEL", "openai/gpt-oss-120b")
+AI_PRACTICE_MODE = os.getenv("AI_PRACTICE_MODE") == "on"
 
 
 # Quick-start development settings - unsuitable for production
