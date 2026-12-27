@@ -17,5 +17,16 @@
   <button type="submit">Summarize</button>
 </form>
 
+<h2>Ask about this note</h2>
+<form method="post" action="{% url 'note_ask' note.pk %}">
+  {% csrf_token %}
+  <p><input type="text" name="question" value="{{ question }}" maxlength="300" required aria-label="Question"></p>
+  <button type="submit">Ask</button>
+</form>
+
+{% if answer %}
+<div class="box">{{ answer|linebreaks }}</div>
+{% endif %}
+
 <p><a href="{% url 'note_edit' note.pk %}">Edit</a> | <a href="{% url 'note_delete' note.pk %}">Delete</a></p>
 {% endblock %}

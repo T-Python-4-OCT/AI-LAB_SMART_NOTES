@@ -85,3 +85,11 @@ class NoteTests(TestCase):
         self.assertContains(response, "The AI service has a problem. Try again later.")
         self.note.refresh_from_db()
         self.assertEqual(self.note.summary, "Old summary")
+
+    @override_settings(AI_PRACTICE_MODE=True)
+    def test_ask_shows_the_question_and_answer(self):
+        response = self.client.post(
+            reverse("note_ask", args=[self.note.pk]), {"question": "What does a list keep?"}
+        )
+        self.assertContains(response, "What does a list keep?")
+        self.assertContains(response, "Practice mode: the AI answer will appear here.")
