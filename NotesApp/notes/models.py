@@ -14,6 +14,8 @@ class Note(models.Model):
 
     # The article an automatic AI news note was written from
     source_url = models.URLField(max_length=500, blank=True)
+    image_url = models.URLField(max_length=1000, blank=True)
+    published_on = models.DateField(null=True, blank=True)
 
     @property
     def source_name(self):

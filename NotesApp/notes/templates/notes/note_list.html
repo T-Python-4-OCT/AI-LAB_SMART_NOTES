@@ -44,11 +44,12 @@
     {% for note in notes %}
     <li>
       <article class="card">
+        {% include "notes/_picture.html" %}
         <div class="card-text">
         <h2 dir="auto"><a href="{% url 'note_detail' note.pk %}" style="view-transition-name: note-{{ note.pk }}">{{ note.title }}</a></h2>
         <p class="preview" dir="auto">{{ note.body|truncatewords:80 }}</p>
         <div class="row">
-          <time datetime="{{ note.created_at|date:'Y-m-d' }}">{{ note.created_at|date:"j M Y" }}</time>
+          {% with day=note.published_on|default:note.created_at %}<time datetime="{{ day|date:'Y-m-d' }}">{{ day|date:"j M Y" }}</time>{% endwith %}
           {% for tag in note.tags|slice:":3" %}<bdi class="tag">{{ tag }}</bdi>{% endfor %}
         </div>
         </div>

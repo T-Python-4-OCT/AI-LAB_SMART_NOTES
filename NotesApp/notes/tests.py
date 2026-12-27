@@ -175,7 +175,7 @@ class NewsTests(TestCase):
     """Pretend feeds and a pretend AI."""
 
     def setUp(self):
-        self.pages = {"https://openai.com/a": "<nav>Menu</nav><p>GPT-9 is <b>out</b>.</p>"}
+        self.pages = {"https://openai.com/a": "<meta property='og:image' content='/pic.png'><nav>Menu</nav><p>GPT-9 is <b>out</b>.</p>"}
         self.items = [("GPT-9 is here", "https://openai.com/a", 1), ("New office", "https://openai.com/b", 1)]
         self.offline = False
         self.asked = []
@@ -221,6 +221,9 @@ class NewsTests(TestCase):
         self.assertContains(self.check(auto="yes"), "New AI news added: GPT-9 (OpenAI)")
         note = Note.objects.get()
         self.assertEqual((note.source_url, note.tags), ("https://openai.com/a", ["ai news", "openai"]))
+        self.assertEqual(note.image_url, "https://openai.com/pic.png")
+        self.assertEqual(note.published_on, (datetime.now(timezone.utc) - timedelta(days=1)).date())
+        self.assertContains(self.client.get(reverse("note_list")), "https://openai.com/pic.png")
         self.assertIn("GPT-9 is out", self.asked[1])
         self.assertNotIn("Menu", self.asked[1])
         self.assertContains(self.client.get(reverse("note_detail", args=[note.pk])), "https://openai.com/a")
@@ -264,6 +267,16 @@ class NewsTests(TestCase):
         self.assertContains(self.check(), "No new AI models")
         self.assertEqual(Note.objects.count(), 0)
         self.assertEqual(NewsItem.objects.get(link="https://openai.com/a").model_name, "")
+
+    def test_a_release_without_a_picture_still_becomes_a_note(self):
+        for page in ["<p>GPT-9 is out.</p>", "<meta property='og:image' content='http://x.com/a.png'>", None]:
+            with self.subTest(page=page):
+                Note.objects.all().delete()
+                NewsItem.objects.all().delete()
+                NewsCheck.objects.all().delete()
+                self.pages = {"https://openai.com/a": page} if page else {}
+                self.check()
+                self.assertEqual(Note.objects.get().image_url, "")
 
     def test_companies_take_turns(self):
         releases = [{"company": c} for c in ["OpenAI", "openai", "Google", "OpenAI", "Mistral"]]

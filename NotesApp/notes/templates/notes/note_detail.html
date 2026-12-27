@@ -5,9 +5,10 @@
 {% block content %}
 <div class="desk">
   <article class="paper">
+    {% if note.image_url %}<div class="cover">{% include "notes/_picture.html" %}</div>{% endif %}
     <header dir="auto">
       <h1 style="view-transition-name: note-{{ note.pk }}">{{ note.title }}</h1>
-      <p class="date"><bdi>{{ note.created_at|date:"j M Y" }}</bdi></p>
+      <p class="date"><bdi>{% if note.published_on %}Article published {{ note.published_on|date:"j F Y" }}{% else %}{{ note.created_at|date:"j M Y" }}{% endif %}</bdi></p>
     </header>
     <div class="body" dir="auto">{{ note.body|linebreaks }}</div>
     <div class="row">

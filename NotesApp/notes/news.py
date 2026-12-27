@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import httpx2
 from django.utils import timezone as django_timezone
@@ -93,7 +93,7 @@ def _is_known_site(url):
 
 
 class _TextReader(HTMLParser):
-    """Collects the words of a page, without menus and scripts."""
+    """Collects the words of a page, without menus and scripts, and its preview image."""
 
     SKIP = {"script", "style", "nav", "header", "footer", "aside", "noscript", "svg"}
 
@@ -101,9 +101,14 @@ class _TextReader(HTMLParser):
         super().__init__()
         self.skipping = 0
         self.words = []
+        self.image = ""
 
     def handle_starttag(self, tag, attrs):
         self.skipping += tag in self.SKIP
+        if tag == "meta" and not self.image:
+            attrs = dict(attrs)
+            if (attrs.get("property") or attrs.get("name")) in ("og:image", "twitter:image"):
+                self.image = (attrs.get("content") or "").strip()
 
     def handle_endtag(self, tag):
         if tag in self.SKIP and self.skipping:
@@ -121,14 +126,19 @@ def _plain_text(html):
 
 
 def _read_article(headline):
-    """Return the article text, or the feed summary if the page cannot be read."""
+    """Return (text, image link). Without the page, the text is the feed summary."""
     try:
         page = _download(headline["link"])
         if _is_known_site(str(page.url)):
-            return _plain_text(page.text)[:15000] or headline["summary"]
+            reader = _TextReader()
+            reader.feed(page.text)
+            image = urljoin(str(page.url), reader.image) if reader.image else ""
+            if not image.startswith("https://") or len(image) > 1000:
+                image = ""
+            return " ".join(reader.words)[:15000] or headline["summary"], image
     except httpx2.HTTPError as error:
         logger.warning("Could not read %s: %s", headline["link"], error)
-    return headline["summary"]
+    return headline["summary"], ""
 
 
 def _mix_companies(releases):
@@ -167,7 +177,8 @@ def add_new_releases():
     notes = []
     for release in releases[:MOST_NOTES_PER_CHECK]:
         try:
-            written = ai.write_news_note(release, _read_article(release))
+            article, image = _read_article(release)
+            written = ai.write_news_note(release, article)
         except ai.AIError as error:
             if not notes:
                 raise
@@ -178,7 +189,8 @@ def add_new_releases():
             continue
         title, body = written
         notes.append(Note.objects.create(
-            title=title[:200], body=body, source_url=release["link"],
+            title=title[:200], body=body, source_url=release["link"], image_url=image,
+            published_on=release["date"],
             tags=["ai news", release["company"].lower()],
         ))
         NewsItem.objects.get_or_create(
