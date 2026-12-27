@@ -36,6 +36,27 @@
         <button type="submit">{% if note.tags %}Suggest new tags{% else %}Suggest tags{% endif %}</button>
       </form>
     </section>
+
+    <section>
+      <h2><label for="id_question">Ask about this note</label></h2>
+      <form method="post" action="{% url 'note_ask' note.pk %}" data-ai="#answer">
+        {% csrf_token %}
+        <div class="chips">
+          <button type="button" data-question="What are the main points?">Main points</button>
+          <button type="button" data-question="Explain this note in simpler words.">Explain simply</button>
+          <button type="button" data-question="What is missing or unclear in this note?">What’s missing?</button>
+        </div>
+        <div class="ask-line">{{ form.question }}<button type="submit" class="primary">Ask</button></div>
+        {{ form.question.errors }}
+      </form>
+      <div id="answer" tabindex="-1" aria-live="polite">
+        {% include "notes/_thinking.html" with text="Looking in this note…" %}
+        {% if answer %}
+        <p class="asked" dir="auto">{{ form.question.value }}</p>
+        <div class="ai" dir="auto"><span class="marker">{{ answer|linebreaksbr }}</span></div>
+        {% endif %}
+      </div>
+    </section>
   </aside>
 </div>
 

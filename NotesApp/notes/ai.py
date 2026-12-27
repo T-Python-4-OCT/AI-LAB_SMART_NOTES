@@ -109,3 +109,10 @@ def suggest_tags(note):
     if not tags:
         raise AIError("The AI found no tags for this note. Please try again.")
     return tags[:5]
+
+
+def ask_note(note, question):
+    return _call_gemini(
+        f"{_note_text(note)}\n\nAnswer the question using only this note. "
+        f"If the note does not contain the answer, say so.\n\nQuestion: {question}"
+    )

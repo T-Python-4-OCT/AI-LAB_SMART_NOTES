@@ -69,10 +69,16 @@ class AIPageTests(TestCase):
         self.note.refresh_from_db()
         self.assertEqual(self.note.tags, ["python", "lists"])
 
+    def test_ask_one_note(self):
+        with patch("notes.ai._call_gemini", return_value="Yes, they do."):
+            response = self.client.post(reverse("note_ask", args=[self.note.pk]), {"question": "Order?"})
+        self.assertContains(response, "Yes, they do.")
+
     def test_every_ai_page_shows_a_friendly_error(self):
         pages = [
             (reverse("note_summarize", args=[self.note.pk]), {}),
             (reverse("note_tags", args=[self.note.pk]), {}),
+            (reverse("note_ask", args=[self.note.pk]), {"question": "Why?"}),
         ]
         for url, data in pages:
             with self.subTest(url=url), patch("notes.ai._call_gemini", side_effect=ai.AIError("AI is resting")):

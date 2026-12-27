@@ -4,7 +4,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from . import ai
-from .forms import NoteForm
+from .forms import NoteForm, QuestionForm
 from .models import Note
 
 
@@ -19,7 +19,7 @@ def note_list(request):
 
 def note_detail(request, pk):
     note = get_object_or_404(Note, pk=pk)
-    return render(request, "notes/note_detail.html", {"note": note})
+    return render(request, "notes/note_detail.html", {"note": note, "form": QuestionForm()})
 
 
 def note_create(request):
@@ -80,3 +80,16 @@ def note_tags(request, pk):
     except ai.AIError as error:
         messages.error(request, str(error))
     return redirect("note_detail", pk=pk)
+
+
+@require_POST
+def note_ask(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+    form = QuestionForm(request.POST)
+    answer = ""
+    if form.is_valid():
+        try:
+            answer = ai.ask_note(note, form.cleaned_data["question"])
+        except ai.AIError as error:
+            messages.error(request, str(error))
+    return render(request, "notes/note_detail.html", {"note": note, "form": form, "answer": answer})

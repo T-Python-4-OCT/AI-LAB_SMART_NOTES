@@ -11,3 +11,12 @@ class NoteForm(forms.ModelForm):
             "title": forms.TextInput(attrs={"dir": "auto", "autocomplete": "off"}),
             "body": forms.Textarea(attrs={"dir": "auto"}),
         }
+
+
+class QuestionForm(forms.Form):
+    question = forms.CharField(
+        max_length=500,
+        widget=forms.TextInput(
+            attrs={"dir": "auto", "autocomplete": "off", "placeholder": "Type your question"}
+        ),
+    )
