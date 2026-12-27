@@ -1,0 +1,23 @@
+<form method="post" action="{{ ask_url }}" data-ai>
+  {% csrf_token %}
+  {{ form.question.errors }}
+  <label for="{{ form.question.id_for_label }}" class="sr-only">Question</label>
+  <div class="row question">
+    {{ form.question }}
+    <button class="primary"><svg class="icon"><use href="#send"/></svg>Ask</button>
+  </div>
+</form>
+{% if answer %}
+  <section class="answer" tabindex="-1" autofocus>
+    <h2>Answer</h2>
+    <p dir="auto">{{ answer }}</p>
+    {% if sources %}
+      <h3>Notes used</h3>
+      <ul>
+        {% for source in sources %}
+          <li><a href="{% url 'note_detail' source.pk %}">{{ source.title }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+{% endif %}

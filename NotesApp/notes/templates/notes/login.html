@@ -1,0 +1,12 @@
+{% extends "notes/base.html" %}
+{% block content %}
+<section class="paper narrow">
+  <h1>Sign in to Smart Notes</h1>
+  <form method="post" class="editor">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="primary">Sign in</button>
+  </form>
+</section>
+{% endblock %}

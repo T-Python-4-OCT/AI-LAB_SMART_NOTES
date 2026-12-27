@@ -1,0 +1,14 @@
+{% extends "notes/base.html" %}
+{% block title %}Delete note · Smart Notes{% endblock %}
+{% block content %}
+<section class="paper narrow confirm">
+  <svg class="feature-icon icon danger"><use href="#trash"/></svg>
+  <h1>Delete note?</h1>
+  <p>This will permanently delete <strong>“{{ note.title }}”</strong> and its saved results. You can’t undo this action.</p>
+  <form method="post" class="row">
+    {% csrf_token %}
+    <a class="button" href="{% url 'note_detail' note.pk %}">Cancel</a>
+    <button class="remove" name="confirm" value="yes">Delete note</button>
+  </form>
+</section>
+{% endblock %}

@@ -10,22 +10,43 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
+
+from django.core.management.utils import get_random_secret_key
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
+
+# Only an explicit opt-in sends notes to the selected provider.
+AI_PRACTICE_MODE = os.getenv("AI_PRACTICE_MODE", "on").strip().lower() != "off"
+AI_PROVIDER = os.getenv("AI_PROVIDER", "anthropic").strip().lower()
+DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "").strip()
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
+AI_MODEL = os.getenv(
+    "AI_MODEL", "deepseek-flash" if AI_PROVIDER == "deepseek" else "claude-haiku-5-5"
+).strip()
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"notes.ai": {"handlers": ["console"], "level": "INFO"}},
+}
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-for-class-only-change-before-going-online"
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY") or get_random_secret_key()
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv("DJANGO_DEBUG", "off").lower() == "on"
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 
 
 # Application definition
@@ -62,6 +83,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "notes.context_processors.ai_mode",
             ],
         },
     },
@@ -121,3 +143,12 @@ STATIC_URL = "static/"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+REQUIRE_LOGIN = os.getenv("REQUIRE_LOGIN", "off").lower() == "on" or not set(
+    ALLOWED_HOSTS
+).issubset({"localhost", "127.0.0.1", "[::1]"})
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "note_list"
+LOGOUT_REDIRECT_URL = "login"
+AI_DAILY_LIMIT = int(os.getenv("AI_DAILY_LIMIT", "30"))
+AI_MONTHLY_LIMIT = int(os.getenv("AI_MONTHLY_LIMIT", "300"))

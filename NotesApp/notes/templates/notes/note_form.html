@@ -1,13 +1,18 @@
 {% extends "notes/base.html" %}
-
-{% block title %}New note{% endblock %}
-
+{% block title %}{% if note %}Edit note{% else %}New note{% endif %} · Smart Notes{% endblock %}
 {% block content %}
-<h1>New note</h1>
-
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Save</button>
-</form>
+<section class="paper narrow">
+  <h1>{% if note %}Edit note{% else %}New note{% endif %}</h1>
+  <form method="post" class="editor">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {% if note.summary or note.tags %}
+      <p class="muted">Changing the title or body clears the saved summary and tags. You can generate them again after saving.</p>
+    {% endif %}
+    <div class="row">
+      <button class="primary">{% if note %}Save changes{% else %}Save{% endif %}</button>
+      <a class="button" href="{% if note %}{% url 'note_detail' note.pk %}{% else %}{% url 'note_list' %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+</section>
 {% endblock %}

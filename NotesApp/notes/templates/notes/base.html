@@ -4,22 +4,82 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Smart Notes{% endblock %}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #222; }
-    a { color: #0b5cad; }
-    input[type=text], textarea { width: 100%; box-sizing: border-box; padding: 0.5rem; font: inherit; }
-    button { padding: 0.5rem 1rem; font: inherit; cursor: pointer; }
-    .box { background: #eef5fc; border-radius: 8px; padding: 0.75rem 1rem; margin: 1rem 0; }
-    .message { background: #fdecea; border-radius: 8px; padding: 0.75rem 1rem; }
-  </style>
+  <style>{% include "notes/styles.css" %}</style>
 </head>
 <body>
-  <p><a href="{% url 'note_list' %}">All notes</a> | <a href="{% url 'note_create' %}">New note</a></p>
-
-  {% for message in messages %}
-    <p class="message">{{ message }}</p>
-  {% endfor %}
-
-  {% block content %}{% endblock %}
+  {% include "notes/icons.svg" %}
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="topbar">
+    <div class="frame row">
+      <a class="brand row" href="{% url 'note_list' %}">
+        <svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true">
+          <rect x="2" y="7" width="24" height="30" rx="5" fill="#91b5ff" transform="rotate(-9 14 22)"/>
+          <rect x="7" y="3" width="26" height="32" rx="5" fill="#265ce0"/>
+          <path d="M14 13H26M14 19H26M14 25H21" stroke="white" stroke-linecap="round" stroke-width="2.5"/>
+        </svg>
+        Smart Notes
+      </a>
+      <nav class="row" aria-label="Main">
+        <a href="{% url 'note_list' %}" {% if request.resolver_match.url_name != 'ask_notes' %}aria-current="page"{% endif %}>
+          <svg class="icon"><use href="#notes"/></svg>All notes
+        </a>
+        <a href="{% url 'ask_notes' %}" {% if request.resolver_match.url_name == 'ask_notes' %}aria-current="page"{% endif %}>
+          <svg class="icon"><use href="#stars"/></svg>Ask my notes
+        </a>
+      </nav>
+      <span class="mode" title="{% if practice_mode %}Uses local examples without an API call{% else %}AI requests send note content to {{ ai_provider }}{% endif %}">
+        {% if practice_mode %}Practice mode{% else %}{{ ai_provider }}{% endif %}
+      </span>
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}<button>Sign out</button>
+        </form>
+      {% elif require_login %}
+        <a href="{% url 'login' %}">Sign in</a>
+      {% endif %}
+    </div>
+  </header>
+  <main class="frame" id="content">
+    {% for message in messages %}
+      <p class="notice {{ message.tags }}" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <script>
+    // Preserve ordinary links and forms when JavaScript is off.
+    document.addEventListener('click', event => {
+      for (const menu of document.querySelectorAll('.menu[open]')) {
+        if (!menu.contains(event.target)) menu.open = false
+      }
+    })
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        document.querySelectorAll('.menu[open]').forEach(menu => {
+          menu.open = false
+          menu.querySelector('summary').focus()
+        })
+      }
+      const search = document.querySelector('input[type=search]')
+      if (search && event.key === '/' && !event.ctrlKey && !event.metaKey &&
+          !event.altKey && !event.target.matches('input, textarea, select')) {
+        event.preventDefault()
+        search.focus()
+      }
+    })
+    document.querySelectorAll('form[data-ai]').forEach(form => {
+      const button = form.querySelector('button')
+      const label = button.innerHTML
+      form.addEventListener('submit', () => {
+        button.disabled = true
+        button.innerText = 'Working…'
+      })
+      window.addEventListener('pageshow', event => {
+        if (event.persisted) {
+          button.disabled = false
+          button.innerHTML = label
+        }
+      })
+    })
+  </script>
 </body>
 </html>

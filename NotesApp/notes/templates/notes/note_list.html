@@ -1,13 +1,72 @@
 {% extends "notes/base.html" %}
-
 {% block content %}
-<h1>Smart Notes</h1>
+<div class="row heading">
+  <h1>My notes <span class="count">{{ notes|length }}</span></h1>
+  <a class="button primary" href="{% url 'note_create' %}">
+    <svg class="icon"><use href="#plus"/></svg>New note
+  </a>
+</div>
 
-<ul>
-  {% for note in notes %}
-    <li><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></li>
-  {% empty %}
-    <li>No notes found.</li>
-  {% endfor %}
-</ul>
+<div class="toolbar">
+  <form class="filters" role="search" method="get">
+    {% if list_view %}<input type="hidden" name="view" value="list">{% endif %}
+    <div class="search">
+      <button aria-label="Search"><svg class="icon"><use href="#search"/></svg></button>
+      <input aria-label="Search notes" name="q" type="search" value="{{ query }}"
+             placeholder="Search by title or content…" maxlength="200" enterkeyhint="search" dir="auto">
+      {% if query %}
+        <a class="clear" href="{% querystring q=None %}" aria-label="Clear search"><svg class="icon"><use href="#close"/></svg></a>
+      {% else %}
+        <kbd aria-hidden="true">/</kbd>
+      {% endif %}
+    </div>
+    <div class="sort">
+      <select name="sort" aria-label="Sort notes" onchange="this.form.requestSubmit()">
+        <option value="newest">Newest first</option>
+        <option value="oldest" {% if sort == "oldest" %}selected{% endif %}>Oldest first</option>
+        <option value="title" {% if sort == "title" %}selected{% endif %}>Title A–Z</option>
+      </select>
+      <svg class="icon"><use href="#down"/></svg>
+    </div>
+  </form>
+  <div class="switch row" role="group" aria-label="Note layout">
+    <a href="{% querystring view='grid' %}" aria-label="Grid view" title="Grid view" {% if not list_view %}aria-current="true"{% endif %}><svg class="icon"><use href="#grid"/></svg></a>
+    <a href="{% querystring view='list' %}" aria-label="List view" title="List view" {% if list_view %}aria-current="true"{% endif %}><svg class="icon"><use href="#list"/></svg></a>
+  </div>
+</div>
+
+{% if notes %}
+  <div class="collection {% if list_view %}compact{% endif %}">
+    {% for note in notes %}
+      <article class="card">
+        {% include "notes/cover.svg" with title=note.title|lower only %}
+        <div class="preview">
+          <h2 dir="auto"><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></h2>
+          <p class="snippet" dir="auto">{{ note.body|truncatechars:260 }}</p>
+          {% include "notes/tags.html" %}
+          <div class="foot row">
+            <span class="date"><svg class="icon"><use href="#date"/></svg>{{ note.created_at|date:"M j, Y" }}</span>
+            <details class="menu">
+              <summary aria-label="Actions for {{ note.title }}"><svg class="icon"><use href="#more"/></svg></summary>
+              <div class="options">
+                <a href="{% url 'note_edit' note.pk %}"><svg class="icon"><use href="#edit"/></svg>Edit</a>
+                <a href="{% url 'note_delete' note.pk %}" class="danger"><svg class="icon"><use href="#trash"/></svg>Delete</a>
+              </div>
+            </details>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty">
+    {% if query %}
+      <h2>No notes match “{{ query }}”</h2>
+      <p>Try another keyword or <a href="{% querystring q=None %}">clear your search</a>.</p>
+    {% else %}
+      <h2>No notes yet</h2>
+      <p><a href="{% url 'note_create' %}">Create your first note</a> to start your collection.</p>
+    {% endif %}
+  </div>
+{% endif %}
 {% endblock %}

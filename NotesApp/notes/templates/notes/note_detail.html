@@ -1,10 +1,62 @@
 {% extends "notes/base.html" %}
-
-{% block title %}{{ note.title }}{% endblock %}
-
+{% block title %}{{ note.title }} · Smart Notes{% endblock %}
 {% block content %}
-<h1>{{ note.title }}</h1>
-<p>{{ note.created_at|date:"j M Y" }}</p>
-
-{{ note.body|linebreaks }}
+<div class="row heading">
+  <a class="back" href="{% url 'note_list' %}"><svg class="icon"><use href="#back"/></svg>All notes</a>
+  <div class="row">
+    <a class="button" href="{% url 'note_edit' note.pk %}"><svg class="icon"><use href="#edit"/></svg>Edit</a>
+    <a class="button danger" href="{% url 'note_delete' note.pk %}"><svg class="icon"><use href="#trash"/></svg>Delete</a>
+  </div>
+</div>
+<div class="reader">
+  <article class="paper">
+    <p class="date"><svg class="icon"><use href="#date"/></svg>{{ note.created_at|date:"j M Y" }}</p>
+    <h1 dir="auto">{{ note.title }}</h1>
+    {% include "notes/tags.html" %}
+    {% if note.summary %}
+      <section class="answer">
+        <h2>Summary</h2>
+        <p dir="auto">{{ note.summary }}</p>
+      </section>
+    {% endif %}
+    <div class="body" dir="auto">{{ note.body|linebreaks }}</div>
+  </article>
+  <aside class="paper tools">
+    <h2><svg class="icon"><use href="#stars"/></svg>Study tools</h2>
+    {% include "notes/mode.html" %}
+    <div class="actions">
+      <form method="post" data-ai action="{% url 'note_summarize' note.pk %}">
+        {% csrf_token %}
+        <button><svg class="icon"><use href="#notes"/></svg>Summarize</button>
+      </form>
+      <form method="post" data-ai action="{% url 'note_tags' note.pk %}">
+        {% csrf_token %}
+        <button><svg class="icon"><use href="#tag"/></svg>Suggest tags</button>
+      </form>
+      <form method="post" data-ai action="{% url 'note_quiz' note.pk %}">
+        {% csrf_token %}
+        <button><svg class="icon"><use href="#quiz"/></svg>Quiz me</button>
+      </form>
+    </div>
+    <h2>Ask about this note</h2>
+    {% url 'note_ask' note.pk as ask_url %}
+    {% include "notes/question.html" %}
+    {% if quiz %}
+      <section class="quiz" tabindex="-1" autofocus>
+        <h2>Quick quiz</h2>
+        <ol>
+          {% for item in quiz %}
+            <li>
+              <p dir="auto">{{ item.question }}</p>
+              <details>
+                <summary><span>Show answer</span><span>Hide answer</span></summary>
+                <p dir="auto">{{ item.answer }}</p>
+              </details>
+            </li>
+          {% endfor %}
+        </ol>
+      </section>
+    {% endif %}
+  </aside>
+</div>
 {% endblock %}

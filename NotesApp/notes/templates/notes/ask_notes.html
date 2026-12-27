@@ -1,0 +1,12 @@
+{% extends "notes/base.html" %}
+{% block title %}Ask my notes · Smart Notes{% endblock %}
+{% block content %}
+<section class="paper narrow">
+  <svg class="feature-icon icon"><use href="#stars"/></svg>
+  <h1>Ask my notes</h1>
+  <p>Ask a question to find answers across your collection.</p>
+  {% url 'ask_notes' as ask_url %}
+  {% include "notes/question.html" %}
+  {% include "notes/mode.html" %}
+</section>
+{% endblock %}
