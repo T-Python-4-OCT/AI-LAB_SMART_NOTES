@@ -54,8 +54,35 @@ class NoteTests(TestCase):
         self.assertContains(response, "What is a list?")
         self.assertContains(response, "Practice mode")
 
+    @override_settings(AI_PRACTICE_MODE=True)
+    def test_suggest_tags_saves_the_tags(self):
+        self.client.post(reverse("note_tags", args=[self.note.pk]))
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.tags, "practice, mode")
+
+    @override_settings(AI_PRACTICE_MODE=True)
+    def test_ask_my_notes_shows_the_answer(self):
+        response = self.client.post(reverse("ask_notes"), {"question": "What is a list?"})
+        self.assertContains(response, "What is a list?")
+        self.assertContains(response, "Practice mode")
+
     def test_search_finds_words_in_the_title_and_body(self):
         Note.objects.create(title="Shopping", body="Milk and bread")
         response = self.client.get(reverse("note_list"), {"q": "milk"})
         self.assertContains(response, "Shopping")
         self.assertNotContains(response, "Python lists")
+
+
+@override_settings(AI_PRACTICE_MODE=True)
+class AIFeatureTests(TestCase):
+    def setUp(self):
+        self.note = Note.objects.create(title="Python lists", body="A list keeps items in order.")
+
+    def test_summarize_saves_the_answer(self):
+        self.client.post(reverse("note_summarize", args=[self.note.pk]))
+        self.note.refresh_from_db()
+        self.assertIn("Practice mode", self.note.summary)
+
+    def test_ask_all_notes_shows_the_answer(self):
+        response = self.client.post(reverse("ask_notes"), {"question": "What is a list?"})
+        self.assertContains(response, "Practice mode")

@@ -5,7 +5,7 @@ from .forms import NoteForm
 from .models import Note
 from django.views.decorators.http import require_POST
 
-from .ai import AIError, ask_ai
+from .ai import AIError, ask_ai, ask_all_notes, suggest_tags
 
 def note_list(request):
     notes = Note.objects.order_by("-created_at")
@@ -93,3 +93,26 @@ Question: {question}"""
         "notes/note_detail.html",
         {"note": note, "question": question, "answer": answer},
     )
+
+
+@require_POST
+def note_tags(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+    try:
+        tags = suggest_tags(note.body)
+        note.tags = ", ".join(tags)[:200]
+        note.save()
+    except AIError as error:
+        messages.error(request, str(error))
+    return redirect("note_detail", pk=note.pk)
+
+
+def ask_notes(request):
+    question = request.POST.get("question", "").strip()[:300]
+    answer = ""
+    if question:
+        try:
+            answer = ask_all_notes(question)
+        except AIError as error:
+            messages.error(request, str(error))
+    return render(request, "notes/ask_notes.html", {"question": question, "answer": answer})
