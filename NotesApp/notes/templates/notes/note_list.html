@@ -1,18 +1,31 @@
 {% extends "notes/base.html" %}
 
 {% block content %}
-<h1>Smart Notes</h1>
+<h1 class="page-title">Smart Notes</h1>
 
-<form method="get">
-  <input type="search" name="q" value="{{ search_query }}" placeholder="Search notes">
-  <button type="submit">Search</button>
+<form class="search" method="get" role="search">
+  <label class="visually-hidden" for="search">Search notes</label>
+  <input type="search" id="search" name="q" value="{{ search_query }}" placeholder="Search notes" dir="auto">
+  <button class="button" type="submit">Search</button>
 </form>
 
-<ul>
+{% if notes %}
+<ul class="note-grid" role="list">
   {% for note in notes %}
-    <li><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></li>
-  {% empty %}
-    <li>No notes found.</li>
+    <li class="note-card">
+      <h2 dir="auto"><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></h2>
+      <p class="note-card-text" dir="auto">{{ note.body|truncatewords:20 }}</p>
+      <p class="note-card-meta">
+        <span>{{ note.created_at|date:"j M Y" }}</span>
+        {% if note.summary %}<span class="summary-mark">Summary</span>{% endif %}
+      </p>
+    </li>
   {% endfor %}
 </ul>
+{% else %}
+<div class="panel empty">
+  <p>No notes found.</p>
+  <a class="button" href="{% url 'note_create' %}">New note</a>
+</div>
+{% endif %}
 {% endblock %}

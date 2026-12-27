@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .ai import AIError, ask_ai
@@ -24,7 +25,12 @@ def note_list(request):
 
 def note_detail(request, pk):
     note = get_object_or_404(Note, pk=pk)
-    return render(request, "notes/note_detail.html", {"note": note})
+    show_summary = request.GET.get("summary") == "1"
+    return render(
+        request,
+        "notes/note_detail.html",
+        {"note": note, "show_summary": show_summary},
+    )
 
 
 def note_create(request):
@@ -66,9 +72,9 @@ def note_summarize(request, pk):
         note.summary = ask_ai(prompt)
     except AIError as error:
         messages.error(request, str(error))
-    else:
-        note.save()
-    return redirect("note_detail", pk=note.pk)
+        return redirect("note_detail", pk=note.pk)
+    note.save()
+    return redirect(reverse("note_detail", args=[note.pk], query={"summary": 1}))
 
 
 @require_POST

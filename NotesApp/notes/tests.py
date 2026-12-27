@@ -70,10 +70,19 @@ class NoteTests(TestCase):
     @override_settings(AI_PRACTICE_MODE=True)
     def test_summarize_saves_and_shows_the_summary(self):
         response = self.client.post(reverse("note_summarize", args=[self.note.pk]), follow=True)
-        self.assertRedirects(response, reverse("note_detail", args=[self.note.pk]))
+        self.assertRedirects(response, reverse("note_detail", args=[self.note.pk]) + "?summary=1")
         self.note.refresh_from_db()
         self.assertEqual(self.note.summary, "Practice mode: the AI answer will appear here.")
         self.assertContains(response, self.note.summary)
+
+    @override_settings(AI_PRACTICE_MODE=True)
+    def test_summary_shows_only_after_pressing_summarize(self):
+        self.note.summary = "Old summary"
+        self.note.save()
+        response = self.client.get(reverse("note_detail", args=[self.note.pk]))
+        self.assertNotContains(response, "Old summary")
+        response = self.client.post(reverse("note_summarize", args=[self.note.pk]), follow=True)
+        self.assertContains(response, "Practice mode: the AI answer will appear here.")
 
     @patch("notes.views.ask_ai", side_effect=AIError("The AI service has a problem. Try again later."))
     def test_summarize_error_shows_message_and_keeps_old_summary(self, mock_ask_ai):
