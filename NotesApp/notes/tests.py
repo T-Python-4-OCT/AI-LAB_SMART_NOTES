@@ -2,7 +2,8 @@ from django.test import TestCase
 from django.urls import reverse
 from django.test import override_settings
 from .models import Note
-
+from unittest.mock import patch
+from .ai import AIError
 
 
 
@@ -84,5 +85,22 @@ class NoteTests(TestCase):
             self.note.summary,
             "Practice mode: the AI answer will appear here."
         )
-    
+        
+        
+    @patch("notes.views.ask_ai")
+    def test_ai_error_keeps_old_summary(self, mock_ai):
+        self.note.summary = "Old summary"
+        self.note.save()
+
+        mock_ai.side_effect = AIError("AI service unavailable.")
+
+        response = self.client.post(
+            reverse("note_summarize", args=[self.note.pk]),
+            follow=True
+        )
+
+        self.note.refresh_from_db()
+
+        self.assertEqual(self.note.summary, "Old summary")
+        self.assertContains(response, "AI service unavailable.")    
     
