@@ -307,6 +307,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
 .ai-panel { display: grid; gap: 1rem; }
 .ai-panel h2 { padding-top: 1.25rem; border-top: 1px solid var(--border); }
 .ai-panel .button { width: 100%; }
+/* Side by side. On very narrow phones the link moves to its own full line. */
+.summary-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.summary-actions form { flex: 100; }
+.summary-actions .button { padding: 0 0.625rem; }
+.summary-actions .button-secondary { flex: 1 0 auto; width: auto; font-size: 0.875rem; }
 .ask-form { display: grid; gap: 0.75rem; }
 .ask-form .field { margin-bottom: 0; }
 .ai-note { margin-top: 0.75rem; color: var(--muted); font-size: 0.875rem; }

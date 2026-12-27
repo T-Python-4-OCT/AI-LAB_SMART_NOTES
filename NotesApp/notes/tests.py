@@ -87,6 +87,22 @@ class NoteTests(TestCase):
         response = self.client.post(reverse("note_summarize", args=[self.note.pk]), follow=True)
         self.assertContains(response, "Practice mode: the AI answer will appear here.")
 
+    @patch("notes.views.ask_ai")
+    def test_saved_summary_link_shows_the_summary_without_the_ai(self, mock_ask_ai):
+        url = reverse("note_detail", args=[self.note.pk])
+        self.assertNotContains(self.client.get(url), "Show saved summary")
+
+        self.note.summary = "Old summary"
+        self.note.save()
+        response = self.client.get(url)
+        self.assertContains(response, f'href="{url}?summary=1">Show saved summary</a>')
+        self.assertNotContains(response, "Old summary")
+
+        response = self.client.get(url + "?summary=1")
+        self.assertContains(response, "Old summary")
+        self.assertNotContains(response, "Show saved summary")
+        mock_ask_ai.assert_not_called()
+
     @patch("notes.views.ask_ai", side_effect=AIError("The AI service has a problem. Try again later."))
     def test_summarize_error_shows_message_and_keeps_old_summary(self, mock_ask_ai):
         self.note.summary = "Old summary"

@@ -19,10 +19,15 @@
 
   <div>
     <section class="panel ai-panel" aria-label="AI help">
-      <form method="post" action="{% url 'note_summarize' note.pk %}">
-        {% csrf_token %}
-        <button class="button" type="submit">Summarize</button>
-      </form>
+      <div class="summary-actions">
+        <form method="post" action="{% url 'note_summarize' note.pk %}">
+          {% csrf_token %}
+          <button class="button" type="submit">Summarize</button>
+        </form>
+        {% if note.summary and not show_summary %}
+        <a class="button button-secondary" href="{% url 'note_detail' note.pk %}?summary=1">Show saved summary</a>
+        {% endif %}
+      </div>
 
       {% if show_summary and note.summary %}
       <div class="ai-box" dir="auto">{{ note.summary|linebreaks }}</div>
