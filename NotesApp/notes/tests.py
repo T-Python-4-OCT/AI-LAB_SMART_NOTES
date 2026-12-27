@@ -126,6 +126,54 @@ class NoteTests(TestCase):
         self.assertContains(response, "What does a list keep?")
         self.assertContains(response, "Practice mode: the AI answer will appear here.")
 
+    def translate(self, language):
+        return self.client.post(
+            reverse("note_translate", args=[self.note.pk]), {"language": language}, follow=True
+        )
+
+    @override_settings(AI_PRACTICE_MODE=True)
+    def test_translate_shows_the_translation_and_keeps_the_note(self):
+        before = Note.objects.values().get(pk=self.note.pk)
+        response = self.translate("fr")
+        self.assertContains(
+            response,
+            '<div class="ai-box" lang="fr" dir="auto">'
+            "<p>Practice mode: the AI answer will appear here.</p></div>",
+            html=True,
+        )
+        self.assertContains(
+            response, '<option value="fr" lang="fr" selected>Français</option>', html=True
+        )
+        self.assertEqual(Note.objects.values().get(pk=self.note.pk), before)
+
+    @patch("notes.views.ask_ai")
+    def test_translate_rejects_a_language_not_in_the_list(self, mock_ask_ai):
+        for language in ("de", "", "French"):
+            response = self.translate(language)
+            self.assertRedirects(response, reverse("note_detail", args=[self.note.pk]))
+            self.assertContains(response, "Choose a language from the list.")
+        mock_ask_ai.assert_not_called()
+
+    @patch("notes.views.ask_ai", return_value="Traduction")
+    def test_translate_rejects_a_long_note(self, mock_ask_ai):
+        self.note.body = "a" * 5001
+        self.note.save()
+        response = self.translate("fr")
+        self.assertRedirects(response, reverse("note_detail", args=[self.note.pk]))
+        self.assertContains(response, "This note is too long to translate.")
+        mock_ask_ai.assert_not_called()
+
+        self.note.body = "a" * 5000
+        self.note.save()
+        self.assertContains(self.translate("fr"), "Traduction")
+
+    @patch("notes.views.ask_ai", side_effect=AIError("The AI service has a problem. Try again later."))
+    def test_translate_error_shows_the_message(self, mock_ask_ai):
+        response = self.translate("ar")
+        mock_ask_ai.assert_called_once()
+        self.assertContains(response, "The AI service has a problem. Try again later.")
+        self.assertNotContains(response, "ai-box")
+
     def test_ask_notes_page_opens(self):
         response = self.client.get(reverse("ask_notes"))
         self.assertContains(response, "<h1 class=\"page-title\">Ask my notes</h1>", html=True)
