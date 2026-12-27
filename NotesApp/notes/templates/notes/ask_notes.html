@@ -1,0 +1,22 @@
+{% extends "notes/base.html" %}
+
+{% block title %}Ask my notes{% endblock %}
+
+{% block content %}
+<div class="narrow">
+  <h1>Ask my notes</h1>
+  <p class="lead">Type a question. The AI searches all your notes and answers from them.</p>
+
+  <form method="post" class="search" data-wait="Searching…">
+    {% csrf_token %}
+    <input type="text" name="question" maxlength="300" required aria-label="Your question">
+    <button type="submit">Ask</button>
+  </form>
+
+  {% if answer %}
+    <div class="box answer" dir="auto"><strong>{{ question }}</strong>{{ answer|linebreaks }}</div>
+  {% endif %}
+
+  <p class="small">AI writes the answers. It can be wrong.</p>
+</div>
+{% endblock %}
