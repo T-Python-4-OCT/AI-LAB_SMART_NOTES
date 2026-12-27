@@ -4,8 +4,7 @@ from .forms import NoteForm
 from .models import Note
 from django.views.decorators.http import require_POST
 from django.contrib import messages
-from .ai import AIError, ask_ai, ask_all_notes, suggest_tags
-
+from .ai import AIError, ask_ai, ask_all_notes, suggest_tags, generate_quiz
 def note_list(request):
     query = request.GET.get("q", "").strip()
     notes = Note.objects.order_by("-created_at")
@@ -129,4 +128,79 @@ def ask_notes(request):
         request,
         "notes/ask_notes.html",
         {"question": question, "answer": answer}
+    )
+    
+@require_POST
+def note_quiz(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+    session_key = f"quiz_{pk}"
+
+    # Check answers
+    if request.POST.get("action") == "grade":
+        quiz = request.session.get(session_key)
+
+        if not quiz:
+            messages.error(request, "Generate a quiz first.")
+            return redirect("note_detail", pk=note.pk)
+
+        score = 0
+        results = []
+
+        for index, item in enumerate(quiz):
+            choice = request.POST.get(f"q{index}")
+
+            if choice not in ["0", "1", "2", "3"]:
+                messages.error(request, "Please answer all questions.")
+                return render(
+                    request,
+                    "notes/note_detail.html",
+                    {"note": note, "quiz": quiz}
+                )
+
+            choice = int(choice)
+            correct = item["correct_index"]
+            is_correct = choice == correct
+
+            if is_correct:
+                score += 1
+
+            results.append({
+                "question": item["question"],
+                "selected": item["options"][choice],
+                "correct": item["options"][correct],
+                "is_correct": is_correct
+            })
+
+        return render(
+            request,
+            "notes/note_detail.html",
+            {
+                "note": note,
+                "quiz_results": results,
+                "quiz_score": score,
+                "quiz_total": len(quiz)
+            }
+        )
+
+    # Generate quiz
+    if not note.body.strip():
+        messages.error(request, "The note is empty.")
+        return redirect("note_detail", pk=note.pk)
+
+    if len(note.body) > 12000:
+        messages.error(request, "The note is too long.")
+        return redirect("note_detail", pk=note.pk)
+
+    try:
+        quiz = generate_quiz(note.body)
+        request.session[session_key] = quiz
+
+    except AIError as error:
+        messages.error(request, str(error))
+        return redirect("note_detail", pk=note.pk)
+
+    return render(
+        request,
+        "notes/note_detail.html",
+        {"note": note, "quiz": quiz}
     )

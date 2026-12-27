@@ -169,3 +169,47 @@ class AIFeatureTests(TestCase):
         )
 
         self.assertContains(response, "Practice mode")
+        
+    def test_quiz_can_generate_and_grade(self):
+        url = reverse("note_quiz", args=[self.note.pk])
+
+        response = self.client.post(url)
+        self.assertContains(response, "Practice question 1")
+
+        with patch("notes.views.generate_quiz") as mock_ai:
+            response = self.client.post(url, {
+                "action": "grade",
+                "q0": "0",
+                "q1": "1",
+                "q2": "1"
+            })
+
+            mock_ai.assert_not_called()
+
+        self.assertContains(response, "Your score: 1 / 3")
+
+
+    @patch("notes.views.generate_quiz")
+    def test_quiz_rejects_long_note(self, mock_ai):
+        self.note.body = "a" * 12001
+        self.note.save()
+
+        response = self.client.post(
+            reverse("note_quiz", args=[self.note.pk]),
+            follow=True
+        )
+
+        self.assertContains(response, "The note is too long.")
+        mock_ai.assert_not_called()
+
+
+    @patch("notes.views.generate_quiz")
+    def test_quiz_handles_ai_error(self, mock_ai):
+        mock_ai.side_effect = AIError("AI service unavailable.")
+
+        response = self.client.post(
+            reverse("note_quiz", args=[self.note.pk]),
+            follow=True
+        )
+
+        self.assertContains(response, "AI service unavailable.")
