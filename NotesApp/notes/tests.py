@@ -1,6 +1,6 @@
-from django.test import TestCase
+
 from django.urls import reverse
-from django.test import override_settings
+from django.test import TestCase, override_settings
 from .models import Note
 from unittest.mock import patch
 from .ai import AIError
@@ -146,3 +146,26 @@ class NoteTests(TestCase):
         self.assertContains(response, "Sara will design the home page.")
         mock_ai.assert_called_once_with("Who will design the home page?")
     
+@override_settings(AI_PRACTICE_MODE=True)
+class AIFeatureTests(TestCase):
+
+    def setUp(self):
+        self.note = Note.objects.create(
+            title="Python lists",
+            body="A list keeps items in order."
+        )
+
+    def test_summarize_saves_the_answer(self):
+        self.client.post(
+            reverse("note_summarize", args=[self.note.pk])
+        )
+        self.note.refresh_from_db()
+        self.assertIn("Practice mode", self.note.summary)
+
+    def test_ask_all_notes_shows_the_answer(self):
+        response = self.client.post(
+            reverse("ask_notes"),
+            {"question": "What is a list?"}
+        )
+
+        self.assertContains(response, "Practice mode")

@@ -80,6 +80,14 @@ def ask_ai(prompt):
 
     if not response.text:
         raise AIError("The AI returned an empty answer.")
+    
+    usage = response.usage_metadata
+
+    if usage:
+        print("Tokens in:", usage.prompt_token_count or 0)
+        print("Tokens out:", usage.candidates_token_count or 0)
+        print("Thinking tokens:", usage.thoughts_token_count or 0)
+        print("Total tokens:", usage.total_token_count or 0)
 
     return response.text
 
