@@ -15,6 +15,7 @@
 </head>
 <body>
   <p><a href="{% url 'note_list' %}">All notes</a> | <a href="{% url 'note_create' %}">New note</a></p>
+   | <a href="{% url 'ask_notes' %}">Ask my notes</a>
 
   {% for message in messages %}
     <p class="message">{{ message }}</p>

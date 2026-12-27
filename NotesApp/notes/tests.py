@@ -133,4 +133,16 @@ class NoteTests(TestCase):
             reverse("note_detail", args=[self.note.pk])
         )
         mock_ai.assert_called_once_with(self.note.body)
+        
+    @patch("notes.views.ask_all_notes")
+    def test_can_ask_all_notes(self, mock_ai):
+        mock_ai.return_value = "Sara will design the home page."
+
+        response = self.client.post(
+            reverse("ask_notes"),
+            {"question": "Who will design the home page?"}
+        )
+
+        self.assertContains(response, "Sara will design the home page.")
+        mock_ai.assert_called_once_with("Who will design the home page?")
     
