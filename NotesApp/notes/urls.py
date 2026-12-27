@@ -6,4 +6,12 @@ urlpatterns = [
     path("", views.note_list, name="note_list"),
     path("new/", views.note_create, name="note_create"),
     path("<int:pk>/", views.note_detail, name="note_detail"),
+    path("<int:pk>/edit/", views.note_edit, name="note_edit"),
+    path("<int:pk>/delete/", views.note_delete, name="note_delete"),
+    path("<int:pk>/summarize/", views.note_summarize, name="note_summarize"),
+    path("<int:pk>/ask/", views.note_ask, name="note_ask"),
+    path("<int:pk>/tags/", views.note_tags, name="note_tags"),
+    path("ask/", views.ask_notes, name="ask_notes"),
+    path("<int:pk>/explain/", views.note_explain, name="note_explain"),
+    path("<int:pk>/tasks/", views.note_tasks, name="note_tasks"),
 ]
