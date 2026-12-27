@@ -7,6 +7,9 @@ the cat sat on the mat . the dog sat on the sofa .
 the cat likes fish . the dog likes the ball .
 a student likes python . a student writes code on the laptop .
 the teacher likes clean code . the teacher writes on the board .
+the student builds a website with django .
+the teacher likes the student .
+a website needs a database .
 """
 
 # 1. Learn: for every word, remember the words that came after it.
@@ -26,7 +29,7 @@ sentence = [word]
 for i in range(8):
     if word not in next_words:
         break
-    word = random.choice(next_words[word])
-    sentence.append(word)
+    word = max(next_words[word], key=next_words[word].count) 
+    sentence.append(word) 
 
 print(" ".join(sentence))
