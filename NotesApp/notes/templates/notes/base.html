@@ -1,25 +1,89 @@
 <!DOCTYPE html>
-<html lang="en">
+{% load static %}
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Smart Notes{% endblock %}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #222; }
-    a { color: #0b5cad; }
-    input[type=text], textarea { width: 100%; box-sizing: border-box; padding: 0.5rem; font: inherit; }
-    button { padding: 0.5rem 1rem; font: inherit; cursor: pointer; }
-    .box { background: #eef5fc; border-radius: 8px; padding: 0.75rem 1rem; margin: 1rem 0; }
-    .message { background: #fdecea; border-radius: 8px; padding: 0.75rem 1rem; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>{% block title %}Smart Notes{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        (function () {
+            const savedTheme = localStorage.getItem('smartnotes_theme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const theme = savedTheme || (prefersDark ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+
+    <link rel="stylesheet" href="{% static 'notes/style.css' %}">
 </head>
+
 <body>
-  <p><a href="{% url 'note_list' %}">All notes</a> | <a href="{% url 'note_create' %}">New note</a></p>
 
-  {% for message in messages %}
-    <p class="message">{{ message }}</p>
-  {% endfor %}
+    <header class="navbar">
+        <a href="{% url 'note_list' %}" class="brand">
+            <span class="brand-icon">S</span>
+            <span>smart<span class="brand-light">notes</span></span>
+        </a>
 
-  {% block content %}{% endblock %}
+        <nav class="nav-links">
+            <a href="{% url 'note_list' %}" class="nav-link">My Notes</a>
+            <a href="{% url 'note_create' %}" class="nav-link">Create Note</a>
+            <a href="{% url 'ask_notes' %}" class="nav-link">AI Assistant</a>
+        </nav>
+
+        <div class="nav-actions">
+            <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle theme">🌙</button>
+            <a href="{% url 'note_create' %}" class="create-button">
+                <span>+</span> New Note
+            </a>
+        </div>
+    </header>
+
+    {% for message in messages %}
+        <div class="message">
+            {{ message }}
+        </div>
+    {% endfor %}
+
+    <main class="main-container">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer class="footer">
+        <span>SMART NOTES</span>
+        <p>Your thoughts. Organized intelligently.</p>
+    </footer>
+
+    <script>
+        (function () {
+            const themeBtn = document.getElementById('theme-toggle');
+
+            function applyTheme(theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+                localStorage.setItem('smartnotes_theme', theme);
+                if (themeBtn) {
+                    themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+                }
+            }
+
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            applyTheme(currentTheme);
+
+            if (themeBtn) {
+                themeBtn.addEventListener('click', () => {
+                    const nextTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                    applyTheme(nextTheme);
+                });
+            }
+        })();
+    </script>
+
 </body>
 </html>

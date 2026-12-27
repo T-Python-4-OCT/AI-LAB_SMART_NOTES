@@ -7,4 +7,120 @@
 <p>{{ note.created_at|date:"j M Y" }}</p>
 
 {{ note.body|linebreaks }}
+{% if note.summary %}
+  <div class="box">
+    <strong>AI Summary:</strong>
+    {{ note.summary }}
+  </div>
+{% endif %}
+
+<form method="post" action="{% url 'note_summarize' note.pk %}">
+  {% csrf_token %}
+  <button type="submit">Summarize</button>
+</form>
+
+<h2>Ask about this note</h2>
+
+<form method="post" action="{% url 'note_ask' note.pk %}">
+  {% csrf_token %}
+
+  <input
+    type="text"
+    name="question"
+    maxlength="300"
+    placeholder="Ask a question..."
+    value="{{ question }}"
+    required
+  >
+
+  <button type="submit">Ask</button>
+</form>
+
+{% if answer %}
+  <div class="box">
+    <strong>{{ question }}</strong>
+    {{ answer|linebreaks }}
+  </div>
+{% endif %}
+
+<h2>Tags</h2>
+
+{% if note.tags %}
+    <div class="box">{{ note.tags }}</div>
+{% endif %}
+
+<form method="post" action="{% url 'note_tags' note.pk %}">
+    {% csrf_token %}
+    <button type="submit">Suggest tags</button>
+</form>
+
+<h2>Quiz me</h2>
+
+
+
+<form method="post" action="{% url 'note_quiz' note.pk %}">
+    {% csrf_token %}
+    <button type="submit">Generate quiz</button>
+</form>
+
+{% if quiz %}
+
+<form method="post" action="{% url 'note_quiz' note.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="grade">
+
+    {% for item in quiz %}
+        <div class="box">
+            <strong>{{ forloop.counter }}. {{ item.question }}</strong>
+
+            {% for option in item.options %}
+                <label style="display: block; margin: 12px 0;">
+                    <input type="radio"
+                           style="width: auto;"
+                           name="q{{ forloop.parentloop.counter0 }}"
+                           value="{{ forloop.counter0 }}"
+                           required>
+                    {{ option }}
+                </label>
+            {% endfor %}
+        </div>
+    {% endfor %}
+
+    <button type="submit">Submit answers</button>
+</form>
+
+{% endif %}
+
+
+{% if quiz_results %}
+
+<div class="box">
+    <h2>Your score: {{ quiz_score }} / {{ quiz_total }}</h2>
+
+    {% for result in quiz_results %}
+
+        <p>
+            <strong>{{ forloop.counter }}. {{ result.question }}</strong>
+        </p>
+
+        <p>Your answer: {{ result.selected }}</p>
+
+        {% if result.is_correct %}
+            <strong style="color: green;">Correct!</strong>
+        {% else %}
+            <strong style="color: red;">Incorrect!</strong>
+            <p>Correct answer: {{ result.correct }}</p>
+        {% endif %}
+
+        <hr>
+
+    {% endfor %}
+</div>
+
+{% endif %}
+
+<a href="{% url 'note_edit' note.pk %}">Edit</a>
+<a href="{% url 'note_delete' note.pk %}">Delete</a>
+
+
 {% endblock %}
