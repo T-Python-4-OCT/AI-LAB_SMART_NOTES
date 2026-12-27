@@ -42,6 +42,7 @@
         <p class="preview" dir="auto">{{ note.body|truncatewords:80 }}</p>
         <div class="row">
           <time datetime="{{ note.created_at|date:'Y-m-d' }}">{{ note.created_at|date:"j M Y" }}</time>
+          {% for tag in note.tags|slice:":3" %}<bdi class="tag">{{ tag }}</bdi>{% endfor %}
         </div>
         </div>
       </article>

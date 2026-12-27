@@ -10,6 +10,7 @@ import httpx2
 from django.conf import settings
 from google import genai
 from google.genai import errors, types
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,11 @@ language of the note."""
 
 class AIError(Exception):
     """The AI failed. The message is written for the user."""
+
+
+# The shape of each structured answer. Gemini must fill in these fields.
+class TagsReply(BaseModel):
+    tags: list[str]
 
 
 def _call_gemini(prompt, reply_type=None):
@@ -90,3 +96,16 @@ def _note_text(note):
 
 def summarize(note):
     return _call_gemini(f"{_note_text(note)}\n\nSummarize this note in one to three short sentences.")
+
+
+def suggest_tags(note):
+    reply = _call_gemini(
+        f"{_note_text(note)}\n\nSuggest three to five tags for this note. "
+        "Each tag is one or two words, lowercase, without a # sign.",
+        TagsReply,
+    )
+    tags = [tag.strip().lstrip("#").lower() for tag in reply.tags]
+    tags = list(dict.fromkeys(tag for tag in tags if tag))  # drop blanks and repeats
+    if not tags:
+        raise AIError("The AI found no tags for this note. Please try again.")
+    return tags[:5]

@@ -26,6 +26,16 @@
         <button type="submit">{% if note.summary %}Summarize again{% else %}Summarize{% endif %}</button>
       </form>
     </section>
+
+    <section id="tags" tabindex="-1" aria-live="polite">
+      <h2 class="keep">Tags</h2>
+      {% include "notes/_thinking.html" with text="Choosing tags…" %}
+      {% if note.tags %}<div class="tags">{% for tag in note.tags %}<bdi class="tag" style="--i: {{ forloop.counter0 }}">{{ tag }}</bdi>{% endfor %}</div>{% endif %}
+      <form class="keep" method="post" action="{% url 'note_tags' note.pk %}" data-ai="#tags">
+        {% csrf_token %}
+        <button type="submit">{% if note.tags %}Suggest new tags{% else %}Suggest tags{% endif %}</button>
+      </form>
+    </section>
   </aside>
 </div>
 

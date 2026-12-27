@@ -69,3 +69,14 @@ def note_summarize(request, pk):
     except ai.AIError as error:
         messages.error(request, str(error))
     return redirect("note_detail", pk=pk)
+
+
+@require_POST
+def note_tags(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+    try:
+        note.tags = ai.suggest_tags(note)
+        note.save(update_fields=["tags"])
+    except ai.AIError as error:
+        messages.error(request, str(error))
+    return redirect("note_detail", pk=pk)

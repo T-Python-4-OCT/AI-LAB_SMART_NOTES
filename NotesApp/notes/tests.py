@@ -62,9 +62,17 @@ class AIPageTests(TestCase):
         self.note.refresh_from_db()
         self.assertEqual(self.note.summary, "Short version")
 
+    def test_tags_are_cleaned_and_saved(self):
+        reply = ai.TagsReply(tags=["#Python", "python", " ", "lists"])
+        with patch("notes.ai._call_gemini", return_value=reply):
+            self.client.post(reverse("note_tags", args=[self.note.pk]))
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.tags, ["python", "lists"])
+
     def test_every_ai_page_shows_a_friendly_error(self):
         pages = [
             (reverse("note_summarize", args=[self.note.pk]), {}),
+            (reverse("note_tags", args=[self.note.pk]), {}),
         ]
         for url, data in pages:
             with self.subTest(url=url), patch("notes.ai._call_gemini", side_effect=ai.AIError("AI is resting")):
@@ -96,6 +104,7 @@ class GeminiCallTests(SimpleTestCase):
 
     def test_good_replies(self):
         self.assertEqual(self.call(), "Hello")
+        self.assertEqual(self.call(text='{"tags": ["a"]}', reply_type=ai.TagsReply).tags, ["a"])
 
     @override_settings(GEMINI_API_KEY="")
     def test_missing_key(self):
@@ -115,6 +124,7 @@ class GeminiCallTests(SimpleTestCase):
             ({"finish": "SAFETY"}, "declined"),
             ({"finish": "MAX_TOKENS"}, "did not finish"),
             ({"text": ""}, "empty"),
+            ({"text": '{"tags": [', "reply_type": ai.TagsReply}, "could not read"),
         ]
         for problem, expected in problems:
             with self.subTest(problem=problem):
