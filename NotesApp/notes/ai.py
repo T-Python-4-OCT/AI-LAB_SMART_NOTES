@@ -33,6 +33,11 @@ class TagsReply(BaseModel):
     tags: list[str]
 
 
+class NotesReply(BaseModel):
+    answer: str
+    source_note_ids: list[int]
+
+
 def _call_gemini(prompt, reply_type=None):
     """Send one prompt. Return text, or a reply_type object if one is given."""
     if not settings.GEMINI_API_KEY:
@@ -116,3 +121,19 @@ def ask_note(note, question):
         f"{_note_text(note)}\n\nAnswer the question using only this note. "
         f"If the note does not contain the answer, say so.\n\nQuestion: {question}"
     )
+
+
+def ask_all_notes(notes, question):
+    """Return (answer, list of the notes the answer came from)."""
+    notes = list(notes)
+    all_text = "\n\n".join(_note_text(note) for note in notes)
+    reply = _call_gemini(
+        f"{all_text}\n\nAnswer the question using only these notes. If they do not contain "
+        "the answer, say so and leave source_note_ids empty. Otherwise put the ids of the "
+        "notes you used in source_note_ids, and do not mention ids in the answer."
+        f"\n\nQuestion: {question}",
+        NotesReply,
+    )
+    # Looking the ids up in our own notes ignores any id the AI made up.
+    sources = [note for note in notes if note.pk in reply.source_note_ids]
+    return reply.answer, sources

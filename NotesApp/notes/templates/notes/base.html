@@ -16,6 +16,7 @@
     <a class="brand" href="{% url 'note_list' %}"><img src="{% static 'notes/icon.svg' %}" alt="" width="32" height="32">Smart Notes</a>
     <nav class="nav" aria-label="Main">
       <a href="{% url 'note_list' %}" {% if page == 'note_list' %}aria-current="page"{% endif %}>Notes</a>
+      <a href="{% url 'ask_notes' %}" {% if page == 'ask_notes' %}aria-current="page"{% endif %}>Ask my notes</a>
     </nav>
     {% if page != 'note_create' %}<a class="button on-band" href="{% url 'note_create' %}">New note</a>{% endif %}
   </header>

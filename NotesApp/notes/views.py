@@ -93,3 +93,18 @@ def note_ask(request, pk):
         except ai.AIError as error:
             messages.error(request, str(error))
     return render(request, "notes/note_detail.html", {"note": note, "form": form, "answer": answer})
+
+
+def ask_notes(request):
+    form = QuestionForm(request.POST or None)
+    answer, sources = "", []
+    if form.is_valid():
+        notes = Note.objects.order_by("-created_at")
+        if notes:
+            try:
+                answer, sources = ai.ask_all_notes(notes, form.cleaned_data["question"])
+            except ai.AIError as error:
+                messages.error(request, str(error))
+        else:
+            messages.info(request, "Write a note first, then ask about it.")
+    return render(request, "notes/ask_notes.html", {"form": form, "answer": answer, "sources": sources})
