@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from django.test import Client, TestCase
 from django.urls import reverse
+
 from .ai import AIError
 from .models import Note
 
@@ -181,3 +182,19 @@ class NoteTests(TestCase):
 
         self.note.refresh_from_db()
         self.assertEqual(self.note.tags, "python, lists, coding")
+
+    def test_can_ask_all_notes(self):
+        question = "Who will design the home page?"
+
+        with patch(
+            "notes.views.ask_all_notes",
+            return_value="Sara"
+        ) as ask:
+            response = self.client.post(
+                reverse("ask_notes"),
+                {"question": question}
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Sara")
+        ask.assert_called_once_with(question)
