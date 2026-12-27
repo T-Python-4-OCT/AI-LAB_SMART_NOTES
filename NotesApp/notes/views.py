@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import NoteForm
@@ -5,8 +6,12 @@ from .models import Note
 
 
 def note_list(request):
+    query = request.GET.get("q", "").strip()
     notes = Note.objects.order_by("-created_at")
-    return render(request, "notes/note_list.html", {"notes": notes})
+    if query:
+        notes = notes.filter(Q(title__icontains=query) | Q(body__icontains=query))
+    context = {"notes": notes, "query": query}
+    return render(request, "notes/note_list.html", context)
 
 
 def note_detail(request, pk):

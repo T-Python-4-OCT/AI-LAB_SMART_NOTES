@@ -19,3 +19,10 @@ class NoteTests(TestCase):
     def test_can_create_a_note(self):
         self.client.post(reverse("note_create"), {"title": "Django", "body": "A web framework."})
         self.assertTrue(Note.objects.filter(title="Django").exists())
+
+    def test_search_looks_in_title_and_body(self):
+        Note.objects.create(title="Django", body="A web framework.")
+        for word in ["django", "FRAMEWORK"]:
+            response = self.client.get(reverse("note_list"), {"q": word})
+            self.assertContains(response, "Django")
+            self.assertNotContains(response, "Python lists")

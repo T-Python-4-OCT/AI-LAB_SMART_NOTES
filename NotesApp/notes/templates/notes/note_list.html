@@ -7,6 +7,10 @@
   <div class="hero-text">
     <h1>Notes that answer back</h1>
     <p>Write it down once. Then search it, ask it questions, and mix it into new ideas.</p>
+    <form method="get" class="search" role="search">
+      <input type="search" id="search" name="q" value="{{ query }}" placeholder="Search titles and text" aria-label="Search notes" aria-keyshortcuts="/" dir="auto" autocomplete="off">
+      <button type="submit" class="primary">Search</button>
+    </form>
   </div>
   <div class="scene" aria-hidden="true">
     <div class="sheet back"><b></b><i></i><i></i><i></i></div>
@@ -24,7 +28,8 @@
 <h2 class="section-title">Your notes</h2>
 <div id="results">
   <p class="quiet" role="status">
-    {% if notes %}{{ notes|length }} note{{ notes|length|pluralize }}{% endif %}
+    {% if query %}{{ notes|length }} result{{ notes|length|pluralize }} for “<bdi>{{ query }}</bdi>”. <a href="{% url 'note_list' %}">Show all notes</a>
+    {% elif notes %}{{ notes|length }} note{{ notes|length|pluralize }}{% endif %}
   </p>
 
   {% if notes %}
@@ -43,6 +48,8 @@
     </li>
     {% endfor %}
   </ul>
+  {% elif query %}
+  <div class="empty"><h2>No notes found</h2><p class="quiet">Try a shorter word.</p></div>
   {% else %}
   <div class="empty"><h2>No notes yet</h2><p class="quiet">Write your first one. The AI can then summarize it, tag it and answer questions about it.</p><a class="button primary" href="{% url 'note_create' %}">Write a note</a></div>
   {% endif %}
