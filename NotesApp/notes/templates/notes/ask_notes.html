@@ -1,0 +1,23 @@
+{% extends "notes/base.html" %}
+
+{% block title %}{{ t.ask_my_notes }}{% endblock %}
+
+{% block content %}
+<div class="narrow">
+  <h1 class="big-title">{{ t.ask_my_notes }}</h1>
+  <p class="lead">{{ t.ask_all_help }}</p>
+
+  <form class="ask-form" method="post" data-ai>
+    {% csrf_token %}
+    <label for="question">{{ t.your_question }}</label>
+    <div class="field-row">
+      <input type="text" id="question" name="question" value="{{ question }}" maxlength="300" dir="auto" required>
+      <button type="submit">{{ t.ask }}</button>
+    </div>
+  </form>
+
+  {% if answer %}
+    <div class="answer large" dir="auto">{{ answer|linebreaks }}</div>
+  {% endif %}
+</div>
+{% endblock %}

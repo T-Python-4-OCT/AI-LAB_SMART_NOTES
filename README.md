@@ -26,6 +26,12 @@ macOS or Linux:
     source venv/bin/activate
     pip install -r requirements.txt
 
+## Turn on the AI features
+
+In the `NotesApp` folder, copy `.env.example` to `.env`. With `AI_PRACTICE_MODE=on` the app shows fake answers, for free.
+
+For real answers, write your key after `ANTHROPIC_API_KEY=`, change the first line to `AI_PRACTICE_MODE=off`, and restart the server. Never put `.env` on GitHub.
+
 ## Run the notes app
 
     cd NotesApp

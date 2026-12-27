@@ -2,9 +2,99 @@
 
 {% block title %}{{ note.title }}{% endblock %}
 
-{% block content %}
-<h1>{{ note.title }}</h1>
-<p>{{ note.created_at|date:"j M Y" }}</p>
+{% block here %}{% url 'note_detail' note.pk %}{% endblock %}
 
-{{ note.body|linebreaks }}
+{% block content %}
+<div class="open-book">
+  <article>
+    <header class="note-cover cover-{{ note.cover }}">
+      <h1 dir="auto">{{ note.title }}</h1>
+      <p>{{ note.created_at|date:"j F Y" }}</p>
+    </header>
+
+    <div class="note-tools">
+      {% if note.tags %}
+        <ul class="tags" aria-label="{{ t.tags }}">
+          {% for tag in note.tag_list %}<li dir="auto">{{ tag }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      <a class="button light" href="{% url 'note_edit' note.pk %}">{{ t.edit }}</a>
+      <a class="button light danger-text" href="{% url 'note_delete' note.pk %}">{{ t.delete }}</a>
+    </div>
+
+    {% if note.summary %}
+      <section class="summary">
+        <h2>{{ t.summary }}</h2>
+        <div dir="auto">{{ note.summary|linebreaks }}</div>
+      </section>
+    {% endif %}
+
+    <div class="note-body" dir="auto">{{ note.body|linebreaks }}</div>
+
+    {% if translation %}
+      <section class="translation" id="translation">
+        <h2>{{ t.translation }}</h2>
+        <div class="note-body" dir="auto">{{ translation|linebreaks }}</div>
+      </section>
+    {% endif %}
+  </article>
+
+  <section class="ai" id="ai" aria-labelledby="ai-title">
+    <h2 id="ai-title">{{ t.study_with_ai }}</h2>
+
+    <div class="ai-buttons">
+      <form method="post" action="{% url 'note_summarize' note.pk %}" data-ai>
+        {% csrf_token %}
+        <button type="submit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/></svg>
+          <span>{{ t.summarize }}</span><small>{{ t.summarize_help }}</small>
+        </button>
+      </form>
+      <form method="post" action="{% url 'note_tags' note.pk %}" data-ai>
+        {% csrf_token %}
+        <button type="submit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h8l8 8-8 8-8-8ZM8.5 8.5h.01"/></svg>
+          <span>{{ t.suggest_tags }}</span><small>{{ t.suggest_tags_help }}</small>
+        </button>
+      </form>
+      <form method="post" action="{% url 'note_quiz' note.pk %}#ai" data-ai>
+        {% csrf_token %}
+        <button type="submit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1-1.5 2.3M12 18.5h.01"/></svg>
+          <span>{{ t.quiz_me }}</span><small>{{ t.quiz_me_help }}</small>
+        </button>
+      </form>
+      <form method="post" action="{% url 'note_translate' note.pk %}#translation" data-ai>
+        {% csrf_token %}
+        <button type="submit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>
+          <span>{{ t.translate }}</span><small>{{ t.translate_help }}</small>
+        </button>
+      </form>
+    </div>
+
+    {% if quiz %}
+      <h3>{{ t.quiz }}</h3>
+      <p class="soft">{{ t.quiz_help }}</p>
+      {% for item in quiz %}
+        <details class="answer" dir="auto">
+          <summary>{{ item.question }}</summary>
+          <p>{{ item.answer }}</p>
+        </details>
+      {% endfor %}
+    {% endif %}
+
+    <form class="ask-form" method="post" action="{% url 'note_ask' note.pk %}#ai" data-ai>
+      {% csrf_token %}
+      <label for="question">{{ t.ask_about_note }}</label>
+      <div class="field-row">
+        <input type="text" id="question" name="question" value="{{ question }}" maxlength="300" dir="auto" required>
+        <button type="submit">{{ t.ask }}</button>
+      </div>
+    </form>
+    {% if answer %}
+      <div class="answer" dir="auto">{{ answer|linebreaks }}</div>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

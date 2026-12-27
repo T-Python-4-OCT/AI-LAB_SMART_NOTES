@@ -1,0 +1,19 @@
+{% extends "notes/base.html" %}
+
+{% block title %}{{ t.delete_note }}{% endblock %}
+
+{% block content %}
+<div class="narrow">
+  <h1>{{ t.delete_question }}</h1>
+  <p>“<bdi>{{ note.title }}</bdi>”</p>
+  <p>{{ t.delete_warning }}</p>
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="actions">
+      <button type="submit" class="danger">{{ t.delete_note }}</button>
+      <a class="button light" href="{% url 'note_detail' note.pk %}">{{ t.cancel }}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

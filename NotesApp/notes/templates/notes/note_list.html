@@ -1,13 +1,57 @@
 {% extends "notes/base.html" %}
 
 {% block content %}
-<h1>Smart Notes</h1>
+<h1 class="big-title">{{ t.my_library }}</h1>
+<p class="lead">{{ t.library_help }}</p>
 
-<ul>
-  {% for note in notes %}
-    <li><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></li>
-  {% empty %}
-    <li>No notes found.</li>
-  {% endfor %}
-</ul>
+<div class="desk">
+  <form method="get" action="{% url 'note_list' %}" role="search">
+    <label for="q">{{ t.search_notes }}</label>
+    <div class="field-row">
+      <input type="text" id="q" name="q" value="{{ query }}" dir="auto">
+      <button class="light" type="submit">{{ t.search }}</button>
+    </div>
+  </form>
+
+  <form method="post" action="{% url 'ask_notes' %}" data-ai>
+    {% csrf_token %}
+    <label for="question">{{ t.ask_my_notes }}</label>
+    <div class="field-row">
+      <input type="text" id="question" name="question" maxlength="300" dir="auto" required>
+      <button type="submit">{{ t.ask }}</button>
+    </div>
+  </form>
+</div>
+
+{% if query %}
+  <p class="soft">{{ t.results_for }} “<bdi>{{ query }}</bdi>”: {{ notes|length }}. <a href="{% url 'note_list' %}">{{ t.clear_search }}</a></p>
+{% else %}
+  <p class="soft">{{ t.notes_count }}: {{ notes|length }}</p>
+{% endif %}
+
+{% if notes %}
+  <ul class="books">
+    {% for note in notes %}
+      <li>
+        <a href="{% url 'note_detail' note.pk %}">
+          <div class="book cover-{{ note.cover }}">
+            <h2 dir="auto">{{ note.title }}</h2>
+            <p>{{ note.created_at|date:"j F Y" }}</p>
+          </div>
+          <p class="excerpt" dir="auto">{{ note.body|truncatewords:16 }}</p>
+        </a>
+        {% if note.tags %}
+          <ul class="tags" aria-label="{{ t.tags }}">
+            {% for tag in note.tag_list %}<li dir="auto">{{ tag }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="empty">
+    <h2>{{ t.nothing_found }}</h2>
+    <p>{% if query %}{{ t.try_another_word }}{% else %}{{ t.write_first_note }}{% endif %}</p>
+  </div>
+{% endif %}
 {% endblock %}

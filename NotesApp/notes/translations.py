@@ -1,0 +1,143 @@
+"""All the words of the website, in English and in Arabic.
+
+To change a word, change it here. Templates use {{ t.name }} and Python uses text("name").
+"""
+
+from django.utils.translation import get_language
+
+TEXTS = {
+    "en": {
+        "site_name": "Smart Notes",
+        "menu": "Main",
+        "ask_my_notes": "Ask my notes",
+        "new_note": "New note",
+        "my_notes": "My notes",
+        "my_library": "My library",
+        "library_help": "Find a note, or let the AI answer from all of them.",
+        "newest_notes": "Newest notes",
+        "notes_count": "Notes",
+        "results_for": "Results for",
+        "search_notes": "Search notes",
+        "search": "Search",
+        "clear_search": "Clear search and show all notes",
+        "nothing_found": "No notes found.",
+        "try_another_word": "Try another word from the title or the text.",
+        "write_first_note": "Write your first note, then study it with AI.",
+        "tags": "Tags",
+        "edit": "Edit",
+        "delete": "Delete",
+        "edit_note": "Edit note",
+        "title": "Title",
+        "body": "Text",
+        "save": "Save",
+        "cancel": "Cancel",
+        "delete_question": "Delete this note?",
+        "delete_warning": "You cannot undo this.",
+        "delete_note": "Delete note",
+        "note_saved": "Note saved.",
+        "note_deleted": "Note deleted.",
+        "study_with_ai": "Study with AI",
+        "summary": "Summary",
+        "summarize": "Summarize",
+        "summarize_help": "Save a summary in two sentences",
+        "suggest_tags": "Suggest tags",
+        "suggest_tags_help": "Save three short tags",
+        "translate": "Translate",
+        "translate_help": "Arabic to English, or English to Arabic",
+        "translation": "Translation",
+        "quiz_me": "Quiz me",
+        "quiz_me_help": "Get three questions to test yourself",
+        "quiz": "Quiz",
+        "quiz_help": "Answer first, then click a question to check.",
+        "ask_about_note": "Ask about this note",
+        "your_question": "Your question",
+        "ask": "Ask",
+        "ask_all_help": "The AI searches all your notes, then answers.",
+        "thinking": "Thinking…",
+        "practice_answer": "Practice mode: the AI answer will appear here.",
+        "practice_question": "Practice question?",
+        "error_bad_key": "The API key is not correct. Check your .env file.",
+        "error_no_key": "There is no API key. Add it to your .env file.",
+        "error_no_credits": "The AI account has no credits left.",
+        "error_too_many": "Too many requests. Wait a minute and try again.",
+        "error_service": "The AI service has a problem. Try again later.",
+        "error_internet": "Cannot reach the AI service. Check your internet.",
+        "error_bad_answer": "The AI sent an answer we cannot use. Try again.",
+        "error_not_finished": "The AI did not finish its answer. Try again.",
+    },
+    "ar": {
+        "site_name": "ملاحظاتي الذكية",
+        "menu": "القائمة الرئيسية",
+        "ask_my_notes": "اسأل ملاحظاتي",
+        "new_note": "ملاحظة جديدة",
+        "my_notes": "ملاحظاتي",
+        "my_library": "مكتبتي",
+        "library_help": "ابحث عن ملاحظة، أو دع الذكاء الاصطناعي يجيبك من كل ملاحظاتك.",
+        "newest_notes": "أحدث الملاحظات",
+        "notes_count": "عدد الملاحظات",
+        "results_for": "نتائج البحث عن",
+        "search_notes": "ابحث في الملاحظات",
+        "search": "بحث",
+        "clear_search": "امسح البحث واعرض كل الملاحظات",
+        "nothing_found": "لا توجد ملاحظات.",
+        "try_another_word": "جرّب كلمة أخرى من العنوان أو النص.",
+        "write_first_note": "اكتب أول ملاحظة، ثم ذاكرها مع الذكاء الاصطناعي.",
+        "tags": "الوسوم",
+        "edit": "تعديل",
+        "delete": "حذف",
+        "edit_note": "تعديل الملاحظة",
+        "title": "العنوان",
+        "body": "النص",
+        "save": "حفظ",
+        "cancel": "إلغاء",
+        "delete_question": "هل تريد حذف هذه الملاحظة؟",
+        "delete_warning": "لا يمكن التراجع عن الحذف.",
+        "delete_note": "حذف الملاحظة",
+        "note_saved": "تم حفظ الملاحظة.",
+        "note_deleted": "تم حذف الملاحظة.",
+        "study_with_ai": "ذاكر مع الذكاء الاصطناعي",
+        "summary": "الملخص",
+        "summarize": "تلخيص",
+        "summarize_help": "يحفظ ملخصًا من جملتين",
+        "suggest_tags": "اقتراح وسوم",
+        "suggest_tags_help": "يحفظ ثلاثة وسوم قصيرة",
+        "translate": "ترجمة",
+        "translate_help": "من العربية إلى الإنجليزية أو العكس",
+        "translation": "الترجمة",
+        "quiz_me": "اختبرني",
+        "quiz_me_help": "ثلاثة أسئلة لتختبر نفسك",
+        "quiz": "الاختبار",
+        "quiz_help": "أجب أولًا، ثم اضغط على السؤال لترى الجواب.",
+        "ask_about_note": "اسأل عن هذه الملاحظة",
+        "your_question": "سؤالك",
+        "ask": "اسأل",
+        "ask_all_help": "يبحث الذكاء الاصطناعي في كل ملاحظاتك، ثم يجيب.",
+        "thinking": "جارٍ التفكير…",
+        "practice_answer": "وضع التدريب: ستظهر إجابة الذكاء الاصطناعي هنا.",
+        "practice_question": "سؤال تدريبي؟",
+        "error_bad_key": "مفتاح API غير صحيح. راجع ملف ‎.env.",
+        "error_no_key": "لا يوجد مفتاح API. أضفه إلى ملف ‎.env.",
+        "error_no_credits": "انتهى رصيد حساب الذكاء الاصطناعي.",
+        "error_too_many": "الطلبات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.",
+        "error_service": "توجد مشكلة في خدمة الذكاء الاصطناعي. حاول لاحقًا.",
+        "error_internet": "تعذر الوصول إلى خدمة الذكاء الاصطناعي. تحقق من الإنترنت.",
+        "error_bad_answer": "وصلت إجابة لا يمكن استخدامها. حاول مرة أخرى.",
+        "error_not_finished": "لم يكمل الذكاء الاصطناعي إجابته. حاول مرة أخرى.",
+    },
+}
+
+
+def current_language():
+    """Return "ar" or "en". Django reads the visitor's choice from a cookie."""
+    return "ar" if (get_language() or "en").startswith("ar") else "en"
+
+
+def text(name):
+    """Return one sentence in the visitor's language."""
+    return TEXTS[current_language()][name]
+
+
+def texts(request):
+    """Give every template the words (t) and the language (lang)."""
+    lang = current_language()
+    return {"t": TEXTS[lang], "lang": lang}
