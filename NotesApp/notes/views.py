@@ -4,7 +4,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from .ai import AIError, ask_ai
+from .ai import AIError, ask_ai, suggest_tags
 from .forms import NoteForm
 from .models import Note
 
@@ -75,6 +75,19 @@ def note_summarize(request, pk):
         return redirect("note_detail", pk=note.pk)
     note.save()
     return redirect(reverse("note_detail", args=[note.pk], query={"summary": 1}))
+
+
+@require_POST
+def note_tags(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+    try:
+        tags = suggest_tags(f"{note.title}\n\n{note.body}")
+    except AIError as error:
+        messages.error(request, str(error))
+    else:
+        note.tags = ", ".join(tags)[:200]
+        note.save()
+    return redirect("note_detail", pk=note.pk)
 
 
 @require_POST

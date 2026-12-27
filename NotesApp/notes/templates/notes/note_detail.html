@@ -27,6 +27,17 @@
     <div class="ai-box" dir="auto">{{ note.summary|linebreaks }}</div>
     {% endif %}
 
+    <h2>Tags</h2>
+    {% if note.tag_list %}
+    <p class="tags">
+      {% for tag in note.tag_list %}<span class="tag" dir="auto">{{ tag }}</span>{% endfor %}
+    </p>
+    {% endif %}
+    <form method="post" action="{% url 'note_tags' note.pk %}">
+      {% csrf_token %}
+      <button class="button" type="submit">Suggest tags</button>
+    </form>
+
     <h2>Ask about this note</h2>
     <form class="ask-form" method="post" action="{% url 'note_ask' note.pk %}">
       {% csrf_token %}

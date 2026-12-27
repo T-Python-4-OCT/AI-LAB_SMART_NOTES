@@ -96,6 +96,26 @@ class NoteTests(TestCase):
         self.assertEqual(self.note.summary, "Old summary")
 
     @override_settings(AI_PRACTICE_MODE=True)
+    def test_suggest_tags_saves_and_shows_the_tags(self):
+        response = self.client.post(reverse("note_tags", args=[self.note.pk]), follow=True)
+        self.assertRedirects(response, reverse("note_detail", args=[self.note.pk]))
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.tags, "practice, mode")
+        for page in (response, self.client.get(reverse("note_list"))):
+            self.assertContains(page, '<span class="tag" dir="auto">practice</span>', html=True)
+            self.assertContains(page, '<span class="tag" dir="auto">mode</span>', html=True)
+
+    @patch("notes.views.suggest_tags", side_effect=AIError("Could not get tags. Try again."))
+    def test_suggest_tags_error_shows_message_and_keeps_old_tags(self, mock_suggest_tags):
+        self.note.tags = "python, lists"
+        self.note.save()
+        response = self.client.post(reverse("note_tags", args=[self.note.pk]), follow=True)
+        mock_suggest_tags.assert_called_once()
+        self.assertContains(response, "Could not get tags. Try again.")
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.tags, "python, lists")
+
+    @override_settings(AI_PRACTICE_MODE=True)
     def test_ask_shows_the_question_and_answer(self):
         response = self.client.post(
             reverse("note_ask", args=[self.note.pk]), {"question": "What does a list keep?"}
