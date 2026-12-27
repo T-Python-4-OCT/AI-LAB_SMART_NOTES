@@ -44,4 +44,11 @@
     {% csrf_token %}
     <button type="submit">Suggest tags</button>
 </form>
+
+<h2>Study Quiz</h2>
+
+<form method="post" action="{% url 'note_quiz' note.pk %}">
+    {% csrf_token %}
+    <button type="submit">Quiz me</button>
+</form>
 {% endblock %}

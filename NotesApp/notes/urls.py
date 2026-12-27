@@ -12,4 +12,6 @@ urlpatterns = [
     path("<int:pk>/", views.note_detail, name="note_detail"),
     path("<int:pk>/tags/", views.note_tags, name="note_tags"),
     path("ask/", views.ask_notes, name="ask_notes"),
+    path("<int:pk>/quiz/", views.note_quiz, name="note_quiz"),
 ]
+

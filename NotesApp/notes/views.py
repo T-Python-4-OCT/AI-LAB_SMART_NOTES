@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.db.models import Q
 from django.views.decorators.http import require_http_methods, require_POST
-from .ai import AIError, ask_ai, ask_all_notes, suggest_tags
+from .ai import AIError, ask_ai, ask_all_notes, suggest_tags, build_quiz_prompt
 from .forms import NoteForm
 from .models import Note
 
@@ -136,4 +136,26 @@ def ask_notes(request):
         request,
         "notes/ask_notes.html",
         {"question": question, "answer": answer},
+    )
+
+@require_POST
+def note_quiz(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+    answer = ""
+
+    try:
+        prompt = build_quiz_prompt(note.body)
+        answer = ask_ai(prompt)
+
+    except AIError as error:
+        messages.error(request, str(error))
+
+    return render(
+        request,
+        "notes/note_detail.html",
+        {
+            "note": note,
+            "question": "AI Study Quiz",
+            "answer": answer,
+        },
     )

@@ -223,3 +223,41 @@ class AIFeatureTests(TestCase):
         )
 
         self.assertContains(response, "Practice mode")
+
+class QuizTests(TestCase):
+
+    def setUp(self):
+        self.note = Note.objects.create(
+            title="Django",
+            body="Django is a Python web framework."
+        )
+
+    def test_quiz_in_practice_mode(self):
+        with patch.dict("os.environ", {"AI_PRACTICE_MODE": "on"}):
+            response = self.client.post(
+                reverse("note_quiz", args=[self.note.pk])
+            )
+
+        self.assertContains(response, "Practice mode")
+
+    def test_quiz_requires_post(self):
+        response = self.client.get(
+            reverse("note_quiz", args=[self.note.pk])
+        )
+
+        self.assertEqual(response.status_code, 405)
+
+    def test_quiz_rejects_long_notes(self):
+        self.note.body = "a" * 12001
+        self.note.save()
+
+        with patch("notes.views.ask_ai") as ask_ai:
+            response = self.client.post(
+                reverse("note_quiz", args=[self.note.pk])
+            )
+
+        ask_ai.assert_not_called()
+        self.assertContains(
+            response,
+            "The note is too long to generate a quiz."
+        )
