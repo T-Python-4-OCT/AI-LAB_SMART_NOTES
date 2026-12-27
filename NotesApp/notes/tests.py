@@ -102,5 +102,17 @@ class NoteTests(TestCase):
         self.note.refresh_from_db()
 
         self.assertEqual(self.note.summary, "Old summary")
-        self.assertContains(response, "AI service unavailable.")    
+        self.assertContains(response, "AI service unavailable.")   
+    
+    @patch("notes.views.ask_ai")
+    def test_can_ask_about_note(self, mock_ai):
+        mock_ai.return_value = "A list keeps items in order."
+
+        response = self.client.post(
+            reverse("note_ask", args=[self.note.pk]),
+            {"question": "What does a list do?"}
+        )
+
+        self.assertContains(response, "A list keeps items in order.")
+        mock_ai.assert_called_once() 
     
