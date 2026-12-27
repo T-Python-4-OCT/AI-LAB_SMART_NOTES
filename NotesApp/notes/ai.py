@@ -1,18 +1,19 @@
 import os
 
+import httpx2
+from pydantic import BaseModel, Field, ValidationError
 from dotenv import load_dotenv
 from google import genai
 from google.genai import errors, types
-import httpx2
 
 load_dotenv()
 
 
 class AIError(Exception):
-    """A user-friendly error raised when an AI summary cannot be created."""
+    """A user-friendly AI error."""
 
 
-def ask_ai(prompt: str) -> str:
+def ask_ai(prompt: str, config=None) -> str:
     if os.getenv("AI_PRACTICE_MODE", "off").strip().lower() == "on":
         return "Practice mode is on. No Gemini API call was made."
 
@@ -30,15 +31,19 @@ def ask_ai(prompt: str) -> str:
 
     try:
         client = genai.Client(api_key=api_key)
+
         response = client.models.generate_content(
             model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
             contents=prompt,
+            config=config,
         )
+
     except errors.APIError as error:
         if error.code == 429 or error.status == "RESOURCE_EXHAUSTED":
             raise AIError(
                 "The AI service is busy. Please wait a moment and try again."
             ) from None
+
         if error.code in (400, 401, 403) or error.status in (
             "INVALID_ARGUMENT",
             "UNAUTHENTICATED",
@@ -48,9 +53,11 @@ def ask_ai(prompt: str) -> str:
                 "The AI service could not verify its configuration. "
                 "Please contact the administrator."
             ) from None
+
         raise AIError(
             "The AI service is temporarily unavailable. Please try again later."
         ) from None
+
     except httpx2.RequestError:
         raise AIError(
             "Could not connect to the AI service. Please check your connection "
@@ -61,6 +68,7 @@ def ask_ai(prompt: str) -> str:
         raise AIError("The AI could not provide a summary. Please try again.")
 
     finish_reason = response.candidates[0].finish_reason
+
     if finish_reason not in (
         None,
         types.FinishReason.FINISH_REASON_UNSPECIFIED,
@@ -69,6 +77,42 @@ def ask_ai(prompt: str) -> str:
         raise AIError("The AI could not finish the summary. Please try again.")
 
     summary = response.text
+
     if not summary or not summary.strip():
         raise AIError("The AI returned an empty summary. Please try again.")
+
     return summary.strip()
+
+
+class TagList(BaseModel):
+    tags: list[str] = Field(min_length=3, max_length=3)
+
+
+def suggest_tags(note_text):
+    if os.getenv("AI_PRACTICE_MODE", "off").strip().lower() == "on":
+        return ["practice", "mode"]
+
+    prompt = (
+        "Suggest exactly 3 relevant tags for this note. "
+        "Each tag must be one lowercase word. Return JSON.\n\n"
+        + note_text
+    )
+
+    config = types.GenerateContentConfig(
+        response_mime_type="application/json",
+        response_json_schema=TagList.model_json_schema()
+    )
+
+    try:
+        response = ask_ai(prompt, config=config)
+        result = TagList.model_validate_json(response)
+
+        tags = [tag.strip().lower() for tag in result.tags]
+
+        if any(len(tag.split()) != 1 or "," in tag for tag in tags):
+            raise AIError("Could not get valid tags. Try again.")
+
+        return tags
+
+    except ValidationError:
+        raise AIError("Could not get tags. Try again.") from None

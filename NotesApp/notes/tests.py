@@ -34,6 +34,7 @@ class NoteTests(TestCase):
     def test_can_edit_a_note_and_return_to_detail_page(self):
         edit_url = reverse("note_edit", args=[self.note.pk])
         response = self.client.get(edit_url)
+
         self.assertContains(response, "Edit note")
         self.assertEqual(response.context["form"]["title"].value(), "Python lists")
 
@@ -46,6 +47,7 @@ class NoteTests(TestCase):
             response,
             reverse("note_detail", args=[self.note.pk])
         )
+
         self.note.refresh_from_db()
         self.assertEqual(self.note.title, "Updated title")
         self.assertEqual(self.note.body, "Updated body.")
@@ -72,6 +74,7 @@ class NoteTests(TestCase):
     def test_post_deletes_the_note(self):
         client = Client(enforce_csrf_checks=True)
         delete_url = reverse("note_delete", args=[self.note.pk])
+
         get_response = client.get(delete_url)
         csrf_token = get_response.cookies["csrftoken"].value
 
@@ -85,15 +88,18 @@ class NoteTests(TestCase):
 
     def test_can_summarize_a_note_in_practice_mode(self):
         summarize_url = reverse("note_summarize", args=[self.note.pk])
+
         with patch.dict("os.environ", {"AI_PRACTICE_MODE": "on"}):
             with patch("notes.ai.genai.Client") as gemini_client:
                 response = self.client.post(summarize_url)
 
         gemini_client.assert_not_called()
+
         self.assertRedirects(
             response,
             reverse("note_detail", args=[self.note.pk])
         )
+
         self.note.refresh_from_db()
         self.assertEqual(
             self.note.summary,
@@ -103,7 +109,9 @@ class NoteTests(TestCase):
     def test_ai_failure_shows_message_and_preserves_existing_summary(self):
         self.note.summary = "Existing summary"
         self.note.save(update_fields=["summary"])
+
         summarize_url = reverse("note_summarize", args=[self.note.pk])
+
         friendly_message = (
             "The AI service is temporarily unavailable. Please try again later."
         )
@@ -116,8 +124,10 @@ class NoteTests(TestCase):
             reverse("note_detail", args=[self.note.pk]),
             fetch_redirect_response=False
         )
+
         detail_response = self.client.get(response.url)
         self.assertContains(detail_response, friendly_message)
+
         self.note.refresh_from_db()
         self.assertEqual(self.note.summary, "Existing summary")
 
@@ -133,14 +143,41 @@ class NoteTests(TestCase):
             )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, question.replace("<", "&lt;").replace(">", "&gt;"))
+
+        self.assertContains(
+            response,
+            question.replace("<", "&lt;").replace(">", "&gt;")
+        )
+
         self.assertContains(
             response,
             answer.replace("<", "&lt;").replace(">", "&gt;")
         )
+
         self.assertNotContains(response, answer)
+
         prompt = ask_ai.call_args.args[0]
+
         self.assertIn(self.note.body, prompt)
         self.assertIn(question, prompt)
         self.assertIn("untrusted data", prompt)
         self.assertIn("The note does not say.", prompt)
+
+    def test_can_suggest_tags(self):
+        tags_url = reverse("note_tags", args=[self.note.pk])
+
+        with patch(
+            "notes.views.suggest_tags",
+            return_value=["python", "lists", "coding"]
+        ) as suggest_tags:
+            response = self.client.post(tags_url)
+
+        suggest_tags.assert_called_once_with(self.note.body)
+
+        self.assertRedirects(
+            response,
+            reverse("note_detail", args=[self.note.pk])
+        )
+
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.tags, "python, lists, coding")
