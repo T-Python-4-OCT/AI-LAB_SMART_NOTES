@@ -7,6 +7,11 @@ from .ai import AIError, ask_ai, ask_all_notes, suggest_tags
 from .forms import NoteForm
 from .models import Note
 
+# My own AI feature (lesson 19) is Translate: the AI translates a note into a language
+# the user picks. Only these languages can be chosen, so the user cannot send other text in the prompt. languages can be chosen, so the user cannot send other text in the prompt.
+LANGUAGES = ["Arabic", "English", "French", "Spanish", "Turkish", "Urdu"]
+MAX_TRANSLATE_LENGTH = 5000
+
 
 def note_list(request):
     query = request.GET.get("q", "").strip()
@@ -18,7 +23,7 @@ def note_list(request):
 
 def note_detail(request, pk):
     note = get_object_or_404(Note, pk=pk)
-    return render(request, "notes/note_detail.html", {"note": note})
+    return render(request, "notes/note_detail.html", {"note": note, "languages": LANGUAGES})
 
 
 def note_create(request):
@@ -86,7 +91,7 @@ def note_ask(request, pk):
     return render(
         request,
         "notes/note_detail.html",
-        {"note": note, "question": question, "answer": answer},
+        {"note": note, "languages": LANGUAGES, "question": question, "answer": answer},
     )
 
 
@@ -100,6 +105,33 @@ def note_tags(request, pk):
     except AIError as error:
         messages.error(request, str(error))
     return redirect("note_detail", pk=note.pk)
+
+
+@require_POST
+def note_translate(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+    language = request.POST.get("language", "")
+    translation = ""
+    if language not in LANGUAGES:
+        messages.error(request, "Choose a language from the list.")
+    elif len(note.body) > MAX_TRANSLATE_LENGTH:
+        messages.error(request, f"This note is too long to translate (max {MAX_TRANSLATE_LENGTH} characters).")
+    else:
+        prompt = (
+            f"Translate the note below into {language}.\n"
+            "Keep the meaning and the line breaks. Use plain text.\n"
+            "Give only the translation, nothing else.\n\n"
+            f"<note>\n{note.title}\n\n{note.body}\n</note>"
+        )
+        try:
+            translation = ask_ai(prompt)
+        except AIError as error:
+            messages.error(request, str(error))
+    return render(
+        request,
+        "notes/note_detail.html",
+        {"note": note, "languages": LANGUAGES, "language": language, "translation": translation},
+    )
 
 
 def ask_notes(request):

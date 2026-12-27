@@ -25,7 +25,22 @@
 </form>
 
 {% if answer %}
-  <div class="box"><strong>{{ question }}</strong>{{ answer|linebreaks }}</div>
+  <div class="box" dir="auto"><strong>{{ question }}</strong>{{ answer|linebreaks }}</div>
+{% endif %}
+
+<h2>Translate this note</h2>
+<form method="post" action="{% url 'note_translate' note.pk %}">
+  {% csrf_token %}
+  <select name="language">
+    {% for item in languages %}
+      <option value="{{ item }}"{% if item == language %} selected{% endif %}>{{ item }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Translate</button>
+</form>
+
+{% if translation %}
+  <div class="box" dir="auto"><strong>Translation ({{ language }})</strong>{{ translation|linebreaks }}</div>
 {% endif %}
 
 <h2>Tags</h2>
