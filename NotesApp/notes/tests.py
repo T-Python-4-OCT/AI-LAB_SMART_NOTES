@@ -123,3 +123,34 @@ class AIErrorTests(TestCase):
         self.assertContains(response, "Lists keep order.")
         self.note.refresh_from_db()
         self.assertEqual(self.note.summary, "Lists keep order.")
+
+
+@override_settings(AI_PRACTICE_MODE=False)
+@mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"})
+class AskNoteTests(TestCase):
+    def setUp(self):
+        self.note = Note.objects.create(title="Meeting", body="Sara will design the home page.")
+        self.url = reverse("note_ask", args=[self.note.pk])
+
+    def test_answer_is_shown_and_prompt_holds_the_note(self):
+        with mock.patch("notes.ai.anthropic.Anthropic") as client_class:
+            create = client_class.return_value.messages.create
+            create.return_value = fake_reply("Sara.")
+            response = self.client.post(self.url, {"question": "Who designs the home page?"})
+        self.assertContains(response, "Sara.")
+        self.assertContains(response, "Who designs the home page?")
+        prompt = create.call_args.kwargs["messages"][0]["content"]
+        self.assertIn("<note>\nSara will design the home page.\n</note>", prompt)
+        self.assertIn("The note does not say.", prompt)
+
+    def test_long_question_is_cut_to_300_characters(self):
+        with mock.patch("notes.ai.anthropic.Anthropic") as client_class:
+            create = client_class.return_value.messages.create
+            create.return_value = fake_reply("OK")
+            self.client.post(self.url, {"question": "x" * 1000})
+        prompt = create.call_args.kwargs["messages"][0]["content"]
+        self.assertIn("Question: " + "x" * 300, prompt)
+        self.assertNotIn("x" * 301, prompt)
+
+    def test_get_is_not_allowed(self):
+        self.assertEqual(self.client.get(self.url).status_code, 405)

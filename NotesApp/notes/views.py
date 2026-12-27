@@ -64,3 +64,27 @@ def note_summarize(request, pk):
         # The note is not saved, so the old summary stays.
         messages.error(request, str(error))
     return redirect("note_detail", pk=note.pk)
+
+
+@require_POST
+def note_ask(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+    question = request.POST.get("question", "").strip()[:300]
+    answer = ""
+    if question:
+        prompt = (
+            "Answer the question using only the note below.\n"
+            'If the note does not have the answer, say "The note does not say."\n'
+            "Use plain text.\n\n"
+            f"<note>\n{note.body}\n</note>\n\n"
+            f"Question: {question}"
+        )
+        try:
+            answer = ask_ai(prompt)
+        except AIError as error:
+            messages.error(request, str(error))
+    return render(
+        request,
+        "notes/note_detail.html",
+        {"note": note, "question": question, "answer": answer},
+    )
