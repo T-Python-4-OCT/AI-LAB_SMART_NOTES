@@ -3,6 +3,7 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 from django.conf import settings
+from pydantic import BaseModel, ValidationError
 
 SYSTEM = "You are a helpful study assistant. Use simple words."
 
@@ -73,3 +74,49 @@ def get_text(response):
         if block["type"] == "text":
             text += block["text"]
     return text
+
+
+class TagList(BaseModel):
+    tags: list[str]
+
+
+def suggest_tags(note_text):
+    """Ask the AI for tags and return them as a Python list."""
+
+    if settings.AI_PRACTICE_MODE:
+        return ["practice", "mode"]
+
+    data = {
+        "model": settings.AI_MODEL,
+        "messages": [
+            {
+                "role": "user",
+                "content": f"Suggest exactly 3 tags for this note. Each tag must be a single lowercase word.\n\n{note_text}",
+            }
+        ],
+        "format": TagList.model_json_schema(),
+        "stream": False,
+    }
+
+    request = Request(
+        "http://localhost:11434/api/chat",
+        data=json.dumps(data).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+
+    try:
+        with urlopen(request, timeout=300) as response:
+            result = json.load(response)
+
+        if result.get("done_reason") != "stop":
+            raise AIError("Could not get tags. Try again.")
+
+        parsed = TagList.model_validate_json(
+            result["message"]["content"]
+        )
+
+        return parsed.tags
+
+    except (OSError, ValidationError, ValueError, KeyError, TypeError):
+        raise AIError("Could not get tags. Try again.")

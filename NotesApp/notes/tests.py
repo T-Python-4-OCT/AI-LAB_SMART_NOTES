@@ -125,3 +125,20 @@ class NoteTests(TestCase):
             response,
             "Practice mode: the AI answer will appear here."
         )
+
+    @override_settings(AI_PRACTICE_MODE=True)
+    def test_can_suggest_tags(self):
+        url = reverse("note_tags", args=[self.note.pk])
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 405)
+
+        response = self.client.post(url)
+        self.note.refresh_from_db()
+
+        self.assertEqual(self.note.tags, "practice, mode")
+
+        self.assertRedirects(
+            response,
+            reverse("note_detail", args=[self.note.pk])
+        )
