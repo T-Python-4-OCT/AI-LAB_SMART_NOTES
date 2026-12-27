@@ -3,8 +3,68 @@
 {% block title %}{{ note.title }}{% endblock %}
 
 {% block content %}
-<h1>{{ note.title }}</h1>
-<p>{{ note.created_at|date:"j M Y" }}</p>
+<div class="study">
+  <article class="sheet">
+    <h1 dir="auto">{{ note.title }}</h1>
+    <p class="meta">
+      {{ note.created_at|date:"j M Y" }} ·
+      <a href="{% url 'note_edit' note.pk %}">Edit</a> ·
+      <a href="{% url 'note_delete' note.pk %}">Delete</a>
+    </p>
+    <div class="text" dir="auto">{{ note.body|linebreaks }}</div>
+  </article>
 
-{{ note.body|linebreaks }}
+  <aside class="tools" aria-label="AI study tools">
+    <section>
+      <h2>Summary</h2>
+      {% if note.summary %}
+        <div class="box" dir="auto">{{ note.summary }}</div>
+      {% endif %}
+      <form method="post" action="{% url 'note_summarize' note.pk %}" data-wait="Summarizing…">
+        {% csrf_token %}
+        <button type="submit"{% if note.summary %} class="plain"{% endif %}>{% if note.summary %}Summarize again{% else %}Summarize{% endif %}</button>
+      </form>
+    </section>
+
+    <section>
+      <h2><label for="question">Ask about this note</label></h2>
+      <form method="post" action="{% url 'note_ask' note.pk %}" class="inline" data-wait="Asking…">
+        {% csrf_token %}
+        <input type="text" id="question" name="question" maxlength="300" required>
+        <button type="submit">Ask</button>
+      </form>
+      <form method="post" action="{% url 'note_quiz' note.pk %}" data-wait="Writing questions…">
+        {% csrf_token %}
+        <button type="submit" class="plain">Quiz me</button>
+      </form>
+      <form method="post" action="{% url 'note_translate' note.pk %}" class="inline" data-wait="Translating…">
+        {% csrf_token %}
+        <select name="language" aria-label="Translate into">
+          <option>Arabic</option>
+          <option>English</option>
+          <option>French</option>
+          <option>Spanish</option>
+        </select>
+        <button type="submit" class="plain">Translate</button>
+      </form>
+      {% if answer %}
+        <div class="box answer" id="answer" dir="auto"><strong>{{ question }}</strong>{{ answer|linebreaks }}</div>
+      {% endif %}
+    </section>
+
+    <section>
+      <h2>Tags</h2>
+      {% if note.tags %}<p dir="auto"><span class="tag">{{ note.tags }}</span></p>{% endif %}
+      <form method="post" action="{% url 'note_tags' note.pk %}" data-wait="Finding tags…">
+        {% csrf_token %}
+        <button type="submit" class="plain">Suggest tags</button>
+      </form>
+    </section>
+
+    <p class="small">AI wrote the highlighted text. It can be wrong.</p>
+  </aside>
+</div>
+{% if answer %}
+<script>document.getElementById("answer").scrollIntoView({block: "nearest"});</script>
+{% endif %}
 {% endblock %}

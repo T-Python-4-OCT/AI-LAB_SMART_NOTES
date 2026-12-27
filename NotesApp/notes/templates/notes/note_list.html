@@ -1,13 +1,31 @@
 {% extends "notes/base.html" %}
 
 {% block content %}
-<h1>Smart Notes</h1>
+<div>
+  <div class="list-head">
+    <div>
+      <h1>All notes</h1>
+      <p class="lead">{{ notes|length }} note{{ notes|length|pluralize }}</p>
+    </div>
+    <a class="button" href="{% url 'note_create' %}">+ New note</a>
+  </div>
 
-<ul>
-  {% for note in notes %}
-    <li><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></li>
-  {% empty %}
-    <li>No notes found.</li>
-  {% endfor %}
-</ul>
+  <form method="get" class="search" role="search">
+    <input type="text" name="q" value="{{ query }}" placeholder="Search notes" aria-label="Search notes">
+    <button type="submit">Search</button>
+  </form>
+
+  <ul class="notes">
+    {% for note in notes %}
+      <li class="sheet">
+        <a href="{% url 'note_detail' note.pk %}" dir="auto">{{ note.title }}</a>
+        <p dir="auto">{{ note.body|truncatewords:22 }}</p>
+        <p class="meta">{{ note.created_at|date:"j M Y" }}{% if note.tags %}<br><span class="tag" dir="auto">{{ note.tags }}</span>{% endif %}</p>
+      </li>
+    {% empty %}
+      <li class="sheet empty">No notes found.</li>
+    {% endfor %}
+  </ul>
+  {% if query %}<p><a href="{% url 'note_list' %}">Show all notes</a></p>{% endif %}
+</div>
 {% endblock %}
