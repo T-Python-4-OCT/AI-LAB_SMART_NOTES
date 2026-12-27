@@ -235,3 +235,28 @@ class AskMyNotesTests(TestCase):
             response = self.client.get(reverse("ask_notes"))
         self.assertContains(response, "Ask my notes")
         client_class.assert_not_called()
+
+
+# Practice mode: free, fast, and no key needed. Run these after every change.
+@override_settings(AI_PRACTICE_MODE=True)
+class AIFeatureTests(TestCase):
+    def setUp(self):
+        self.note = Note.objects.create(title="Python lists", body="A list keeps items in order.")
+
+    def test_summarize_saves_the_answer(self):
+        self.client.post(reverse("note_summarize", args=[self.note.pk]))
+        self.note.refresh_from_db()
+        self.assertIn("Practice mode", self.note.summary)
+
+    def test_ask_about_a_note_shows_the_answer(self):
+        response = self.client.post(reverse("note_ask", args=[self.note.pk]), {"question": "What is a list?"})
+        self.assertContains(response, "Practice mode")
+
+    def test_suggest_tags_saves_tags(self):
+        self.client.post(reverse("note_tags", args=[self.note.pk]))
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.tags, "practice, mode")
+
+    def test_ask_all_notes_shows_the_answer(self):
+        response = self.client.post(reverse("ask_notes"), {"question": "What is a list?"})
+        self.assertContains(response, "Practice mode")
