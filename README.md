@@ -34,3 +34,15 @@ macOS or Linux:
     python manage.py runserver
 
 Open http://127.0.0.1:8000 in your browser. You should see three notes.
+
+## AI features
+
+Before you run the app, copy `NotesApp/.env.example` to `NotesApp/.env`.
+The AI buttons then show practice answers, with no key.
+
+For real answers, set `AI_PRACTICE_MODE=off` in `.env` and add your own free key
+from https://console.groq.com/keys.
+
+## My feature: Find tasks
+
+Open a note and click **Find tasks**. The AI lists the tasks, who does each one, and the deadline.
