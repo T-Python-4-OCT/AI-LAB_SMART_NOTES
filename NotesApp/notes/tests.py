@@ -120,3 +120,27 @@ class NoteTests(TestCase):
         self.assertContains(detail_response, friendly_message)
         self.note.refresh_from_db()
         self.assertEqual(self.note.summary, "Existing summary")
+
+    def test_can_ask_a_question_about_a_note(self):
+        ask_url = reverse("note_ask", args=[self.note.pk])
+        question = "What is <the list>?"
+        answer = "<b>Items stay in order.</b>"
+
+        with patch("notes.views.ask_ai", return_value=answer) as ask_ai:
+            response = self.client.post(
+                ask_url,
+                {"question": f"  {question}  "}
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, question.replace("<", "&lt;").replace(">", "&gt;"))
+        self.assertContains(
+            response,
+            answer.replace("<", "&lt;").replace(">", "&gt;")
+        )
+        self.assertNotContains(response, answer)
+        prompt = ask_ai.call_args.args[0]
+        self.assertIn(self.note.body, prompt)
+        self.assertIn(question, prompt)
+        self.assertIn("untrusted data", prompt)
+        self.assertIn("The note does not say.", prompt)
