@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -40,3 +41,12 @@ def note_edit(request, pk):
     else:
         form = NoteForm(instance=note)
     return render(request, "notes/note_form.html", {"form": form, "heading": "Edit note", "note": note})
+
+
+def note_delete(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+    if request.method == "POST":
+        note.delete()
+        messages.success(request, f"Deleted “{note.title}”.")
+        return redirect("note_list")
+    return render(request, "notes/note_confirm_delete.html", {"note": note})

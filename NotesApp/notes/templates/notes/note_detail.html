@@ -12,7 +12,20 @@
     <div class="body" dir="auto">{{ note.body|linebreaks }}</div>
     <div class="row">
       <a class="button" href="{% url 'note_edit' note.pk %}">Edit</a>
+      <a class="button danger" href="{% url 'note_delete' note.pk %}" data-dialog="delete-dialog">Delete</a>
     </div>
   </article>
 </div>
+
+<dialog id="delete-dialog" aria-labelledby="delete-title">
+  <h2 id="delete-title">Delete this note?</h2>
+  <p>“<bdi>{{ note.title }}</bdi>” will be gone for good.</p>
+  <div class="row">
+    <form method="dialog"><button type="submit" autofocus>Keep it</button></form>
+    <form method="post" action="{% url 'note_delete' note.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="danger primary">Delete note</button>
+    </form>
+  </div>
+</dialog>
 {% endblock %}

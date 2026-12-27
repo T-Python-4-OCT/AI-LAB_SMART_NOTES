@@ -31,3 +31,10 @@ class NoteTests(TestCase):
         self.client.post(reverse("note_edit", args=[self.note.pk]), {"title": "Tuples", "body": "New"})
         self.note.refresh_from_db()
         self.assertEqual((self.note.title, self.note.body), ("Tuples", "New"))
+
+    def test_delete_asks_first(self):
+        url = reverse("note_delete", args=[self.note.pk])
+        self.assertContains(self.client.get(url), "Delete this note?")
+        self.assertTrue(Note.objects.filter(pk=self.note.pk).exists())
+        self.client.post(url)
+        self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
