@@ -16,6 +16,7 @@ A small Django notes app with AI features. Built step by step from the "AI for D
 - Green success messages after save, update, delete, summary, tags, title and pin.
 - Note counter and a friendly empty page when there are no notes or no search results.
 - Clean green and gold design with CSS animations (no JavaScript).
+- Real AI with the free Gemini API (this branch).
 
 ## Safety
 
@@ -25,6 +26,7 @@ A small Django notes app with AI features. Built step by step from the "AI for D
 - Long notes are cut to 4000 characters, and questions to 300 characters.
 - The note is put between `<note>` tags in the prompt to reduce prompt injection.
 - The page tells the user that the AI can make mistakes and that notes are sent to an AI company.
+- The Gemini free tier may use the data to improve Google products, so never put private data in the notes.
 - Before going online, this app still needs `@login_required` on the AI buttons, a daily limit per user and `DEBUG=False`.
 
 ## Setup
@@ -45,7 +47,21 @@ Open http://127.0.0.1:8000
 ## Practice mode
 
 With `AI_PRACTICE_MODE=on` in `.env`, the app gives fake answers and does not call the AI. It is free and fast, and all tests use it.
-To use the real AI, set `AI_PRACTICE_MODE=off` and put your own key in `ANTHROPIC_API_KEY` (only in `.env`).
+
+## Real AI (Gemini)
+
+1. Get a free key from Google AI Studio (no credit card).
+2. Put it in `.env` only:
+
+```
+AI_PRACTICE_MODE=off
+GEMINI_API_KEY=your-key
+AI_MODEL=gemini-3.1-flash-lite
+```
+
+3. Restart the server.
+
+The free tier has a daily limit. If it ends, the app shows a friendly message and nothing is lost.
 
 ## Tests
 

@@ -6,7 +6,8 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
-AI_MODEL = os.getenv("AI_MODEL", "claude-opus-5-6")
+AI_MODEL = os.getenv("AI_MODEL", "gemini-3.1-flash-lite")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 AI_PRACTICE_MODE = os.getenv("AI_PRACTICE_MODE") == "on"
 
 SECRET_KEY = "django-insecure-for-class-only-change-before-going-online"

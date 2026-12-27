@@ -1,13 +1,14 @@
-import anthropic
-from anthropic import beta_tool
 from django.conf import settings
 from django.db.models import Q
+from google import genai
+from google.genai import errors, types
 from pydantic import BaseModel, ValidationError
 
 from .models import Note
 
 SYSTEM = "You are a helpful study assistant. Use simple words."
 MAX_NOTE_CHARS = 4000
+MAX_OUTPUT_TOKENS = 4000
 
 
 class AIError(Exception):
@@ -18,42 +19,58 @@ def clip(text):
     return text[:MAX_NOTE_CHARS]
 
 
+def explain(error):
+    code = getattr(error, "code", None)
+    if code == 429:
+        return "Too many requests. Wait a minute and try again."
+    if code in (401, 403) or "API key" in str(error):
+        return "The API key is not correct. Check your .env file."
+    if isinstance(code, int) and code >= 500:
+        return "The AI service has a problem. Try again later."
+    return "The AI could not answer. Try again."
+
+
+def finished(response):
+    if not response.candidates:
+        return False
+    reason = response.candidates[0].finish_reason
+    return reason is None or reason.name == "STOP"
+
+
+def call_ai(prompt, **options):
+    try:
+        client = genai.Client(api_key=settings.GEMINI_API_KEY)
+        config = types.GenerateContentConfig(
+            max_output_tokens=MAX_OUTPUT_TOKENS, **options
+        )
+        response = client.models.generate_content(
+            model=settings.AI_MODEL, contents=prompt, config=config
+        )
+    except ValueError:
+        raise AIError("The API key is missing. Check your .env file.")
+    except errors.APIError as error:
+        raise AIError(explain(error))
+    except Exception:
+        raise AIError("Cannot reach the AI service. Check your internet.")
+
+    usage = response.usage_metadata
+    if usage:
+        print("Tokens in:", usage.prompt_token_count, "out:", usage.candidates_token_count)
+
+    if not finished(response):
+        raise AIError("The AI did not finish its answer. Try again.")
+
+    return response
+
+
 def ask_ai(prompt):
     if settings.AI_PRACTICE_MODE:
         return "Practice mode: the AI answer will appear here."
 
-    try:
-        client = anthropic.Anthropic()
-        response = client.messages.create(
-            model=settings.AI_MODEL,
-            max_tokens=2000,
-            output_config={"effort": "low"},
-            system=SYSTEM,
-            messages=[{"role": "user", "content": prompt}],
-        )
-    except anthropic.AuthenticationError:
-        raise AIError("The API key is not correct. Check your .env file.")
-    except anthropic.RateLimitError:
-        raise AIError("Too many requests. Wait a minute and try again.")
-    except anthropic.APIStatusError:
-        raise AIError("The AI service has a problem. Try again later.")
-    except anthropic.APIConnectionError:
-        raise AIError("Cannot reach the AI service. Check your internet.")
-
-    print("Tokens in:", response.usage.input_tokens, "out:", response.usage.output_tokens)
-
-    if response.stop_reason != "end_turn":
+    response = call_ai(prompt, system_instruction=SYSTEM)
+    if not response.text:
         raise AIError("The AI did not finish its answer. Try again.")
-
-    return get_text(response)
-
-
-def get_text(response):
-    text = ""
-    for block in response.content:
-        if block.type == "text":
-            text += block.text
-    return text
+    return response.text
 
 
 class TagList(BaseModel):
@@ -64,27 +81,16 @@ def suggest_tags(note_text):
     if settings.AI_PRACTICE_MODE:
         return ["practice", "mode"]
 
+    response = call_ai(
+        f"Suggest 3 short tags for this note:\n\n{note_text}",
+        response_mime_type="application/json",
+        response_schema=TagList,
+    )
+
     try:
-        client = anthropic.Anthropic()
-        response = client.messages.parse(
-            model=settings.AI_MODEL,
-            max_tokens=2000,
-            output_config={"effort": "low"},
-            messages=[
-                {
-                    "role": "user",
-                    "content": f"Suggest 3 short tags for this note:\n\n{note_text}",
-                }
-            ],
-            output_format=TagList,
-        )
-    except (anthropic.APIError, ValidationError):
+        return TagList.model_validate_json(response.text).tags
+    except (ValidationError, TypeError):
         raise AIError("Could not get tags. Try again.")
-
-    if response.stop_reason != "end_turn":
-        raise AIError("Could not get tags. Try again.")
-
-    return response.parsed_output.tags
 
 
 class TitleList(BaseModel):
@@ -103,41 +109,42 @@ Use only what the note says.
 {note_text}
 </note>"""
 
+    response = call_ai(
+        prompt,
+        response_mime_type="application/json",
+        response_schema=TitleList,
+    )
+
     try:
-        client = anthropic.Anthropic()
-        response = client.messages.parse(
-            model=settings.AI_MODEL,
-            max_tokens=2000,
-            output_config={"effort": "low"},
-            messages=[{"role": "user", "content": prompt}],
-            output_format=TitleList,
-        )
-    except (anthropic.APIError, ValidationError):
+        return TitleList.model_validate_json(response.text).titles[:3]
+    except (ValidationError, TypeError):
         raise AIError("Could not get titles. Try again.")
-
-    if response.stop_reason != "end_turn":
-        raise AIError("Could not get titles. Try again.")
-
-    return response.parsed_output.titles[:3]
 
 
 SEARCH_SYSTEM = """Answer questions about the user's notes.
-Search the notes first, and use only what they say.
+Always call the search_notes tool before you answer.
+If the question is about a topic, search with one keyword from the topic.
+If the question is general, for example "what notes did I write", search with an empty word to get the latest notes.
+If a search finds nothing, try another keyword or an empty word.
+Use only what the notes say.
 If the answer is not there, say "The notes do not say."
+Answer in the same language as the question.
 Use plain text and short sentences."""
 
 
-@beta_tool
 def search_notes(word: str) -> str:
     """Find notes that contain a word in the title or in the text.
 
     Args:
-        word: One word to look for, for example "meeting".
+        word: One keyword to look for, for example "meeting". Use an empty text to get the latest notes.
     """
-    print("The AI searched for:", word)
-    notes = Note.objects.filter(Q(title__icontains=word) | Q(body__icontains=word))[:5]
+    word = word.strip()
+    print("The AI searched for:", repr(word))
+    notes = Note.objects.filter(
+        Q(title__icontains=word) | Q(body__icontains=word)
+    ).order_by("-created_at")[:5]
     if not notes:
-        return "No notes found. Try another word."
+        return "No notes found. Try another word or an empty word."
     return "\n\n".join(f"Title: {note.title}\n{clip(note.body)}" for note in notes)
 
 
@@ -145,23 +152,14 @@ def ask_all_notes(question):
     if settings.AI_PRACTICE_MODE:
         return "Practice mode: the AI answer will appear here."
 
-    try:
-        client = anthropic.Anthropic()
-        runner = client.beta.messages.tool_runner(
-            model=settings.AI_MODEL,
-            max_tokens=2000,
-            max_iterations=5,
-            thread=False,
-            output_config={"effort": "low"},
-            system=SEARCH_SYSTEM,
-            tools=[search_notes],
-            messages=[{"role": "user", "content": question}],
-        )
-        response = runner.until_done()
-    except anthropic.APIError:
-        raise AIError("The AI could not search your notes. Try again.")
-
-    if response.stop_reason != "end_turn":
+    response = call_ai(
+        question,
+        system_instruction=SEARCH_SYSTEM,
+        tools=[search_notes],
+        automatic_function_calling=types.AutomaticFunctionCallingConfig(
+            maximum_remote_calls=5
+        ),
+    )
+    if not response.text:
         raise AIError("The AI did not finish its answer. Try again.")
-
-    return get_text(response)
+    return response.text
