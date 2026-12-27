@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import Note
@@ -45,6 +45,14 @@ class NoteTests(TestCase):
         response = self.client.post(reverse("note_delete", args=[self.note.pk]))
         self.assertRedirects(response, reverse("note_list"))
         self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
+
+    @override_settings(AI_PRACTICE_MODE=True)
+    def test_ask_about_a_note_shows_the_answer(self):
+        response = self.client.post(
+            reverse("note_ask", args=[self.note.pk]), {"question": "What is a list?"}
+        )
+        self.assertContains(response, "What is a list?")
+        self.assertContains(response, "Practice mode")
 
     def test_search_finds_words_in_the_title_and_body(self):
         Note.objects.create(title="Shopping", body="Milk and bread")
