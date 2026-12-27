@@ -64,6 +64,8 @@ def call_openai(send):
 
     if response.status != "completed":
         raise AIError("The AI did not finish its answer. Try again.")
+    if response.usage:
+        print(f"Tokens in: {response.usage.input_tokens} out: {response.usage.output_tokens}")
     return response
 
 

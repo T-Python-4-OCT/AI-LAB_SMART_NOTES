@@ -1,7 +1,9 @@
+from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from django.test import TestCase, override_settings
+from django.core.management import call_command
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from .ai import AIError, ask_all_notes, search_notes
@@ -155,15 +157,64 @@ class NoteTests(TestCase):
         tool_call = SimpleNamespace(
             type="function_call", name="search_notes", call_id="call_1", arguments='{"word": "list"}'
         )
+        usage = SimpleNamespace(input_tokens=120, output_tokens=15)
         mock_create = mock_openai.return_value.responses.create
         mock_create.side_effect = [
-            SimpleNamespace(status="completed", output=[tool_call], output_text=""),
-            SimpleNamespace(status="completed", output=[], output_text="A list keeps items."),
+            SimpleNamespace(status="completed", output=[tool_call], output_text="", usage=usage),
+            SimpleNamespace(
+                status="completed", output=[], output_text="A list keeps items.", usage=usage
+            ),
         ]
         self.assertEqual(ask_all_notes("What is a list?"), "A list keeps items.")
         self.assertEqual(mock_create.call_count, 2)
+        mock_print.assert_called_with("Tokens in: 120 out: 15")
         question, sent_tool_call, search_result = mock_create.call_args.kwargs["input"]
         self.assertEqual(sent_tool_call, tool_call)
         self.assertEqual(search_result["type"], "function_call_output")
         self.assertEqual(search_result["call_id"], "call_1")
         self.assertIn("A list keeps items in order.", search_result["output"])
+
+
+@override_settings(AI_PRACTICE_MODE=False)
+@patch("notes.management.commands.check_ai.ask_all_notes")
+class CheckAITests(SimpleTestCase):
+    good_answers = [
+        "sara will design it.",
+        "It must be ready by March 20.",
+        "The get() method.",
+        "The notes do not say.",
+    ]
+
+    def run_check(self):
+        output = StringIO()
+        call_command("check_ai", stdout=output)
+        return output.getvalue()
+
+    def test_right_answers_pass(self, mock_ask):
+        mock_ask.side_effect = self.good_answers
+        output = self.run_check()
+        self.assertEqual(output.count("PASS"), 4)
+        self.assertNotIn("FAIL", output)
+        self.assertTrue(output.endswith("4 of 4 passed\n"))
+
+    def test_wrong_answer_fails_and_shows_the_answer(self, mock_ask):
+        mock_ask.side_effect = ["Omar will design it."] + self.good_answers[1:]
+        output = self.run_check()
+        self.assertIn("FAIL: Who will design the home page?", output)
+        self.assertIn("Omar will design it.", output)
+        self.assertTrue(output.endswith("3 of 4 passed\n"))
+
+    def test_error_does_not_stop_the_other_questions(self, mock_ask):
+        mock_ask.side_effect = [AIError("Cannot reach the AI service.")] + self.good_answers[1:]
+        output = self.run_check()
+        self.assertEqual(mock_ask.call_count, 4)
+        self.assertIn("FAIL: Who will design the home page?", output)
+        self.assertIn("Cannot reach the AI service.", output)
+        self.assertTrue(output.endswith("3 of 4 passed\n"))
+
+    @override_settings(AI_PRACTICE_MODE=True)
+    def test_practice_mode_stops_the_check(self, mock_ask):
+        output = self.run_check()
+        mock_ask.assert_not_called()
+        self.assertIn("AI_PRACTICE_MODE=off", output)
+        self.assertNotIn("passed", output)
