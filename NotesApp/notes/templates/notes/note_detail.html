@@ -10,6 +10,9 @@
       <p class="date"><bdi>{{ note.created_at|date:"j M Y" }}</bdi></p>
     </header>
     <div class="body" dir="auto">{{ note.body|linebreaks }}</div>
+    <div class="row">
+      <a class="button" href="{% url 'note_edit' note.pk %}">Edit</a>
+    </div>
   </article>
 </div>
 {% endblock %}

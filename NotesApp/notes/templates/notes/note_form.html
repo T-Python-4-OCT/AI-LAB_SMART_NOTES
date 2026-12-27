@@ -17,7 +17,7 @@
     <div class="field"><label for="id_body">Note</label>{{ form.body }}{{ form.body.errors }}</div>
     <div class="row">
       <button type="submit" class="primary">Save note</button>
-      <a class="button" href="{% url 'note_list' %}">Cancel</a>
+      <a class="button" href="{% if note %}{% url 'note_detail' note.pk %}{% else %}{% url 'note_list' %}{% endif %}">Cancel</a>
       <span class="quiet" id="word-count"></span>
     </div>
   </form>

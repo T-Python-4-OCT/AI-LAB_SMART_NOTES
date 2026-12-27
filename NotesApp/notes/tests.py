@@ -26,3 +26,8 @@ class NoteTests(TestCase):
             response = self.client.get(reverse("note_list"), {"q": word})
             self.assertContains(response, "Django")
             self.assertNotContains(response, "Python lists")
+
+    def test_edit_changes_the_note(self):
+        self.client.post(reverse("note_edit", args=[self.note.pk]), {"title": "Tuples", "body": "New"})
+        self.note.refresh_from_db()
+        self.assertEqual((self.note.title, self.note.body), ("Tuples", "New"))
