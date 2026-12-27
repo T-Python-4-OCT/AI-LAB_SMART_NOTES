@@ -34,3 +34,25 @@ macOS or Linux:
     python manage.py runserver
 
 Open http://127.0.0.1:8000 in your browser. You should see three notes.
+
+## Turn on the AI features
+
+Get a free Gemini API key from https://aistudio.google.com/apikey, then in the `NotesApp` folder copy
+`.env.example` to `.env` and paste your key into it. Restart the server afterwards.
+
+macOS or Linux: `cp .env.example .env`. Windows: `copy .env.example .env`.
+
+Never commit `.env`. Git already ignores it.
+
+## Features
+
+| Feature | Where |
+| --- | --- |
+| Search, edit, delete with a confirmation page | Home page and each note |
+| Summarize, suggest tags, ask about a note | Each note |
+| Ask my notes: one question, answered from every note | `/ask/` |
+| Idea mixer: two notes in, one new idea out | `/mix/` |
+| AI news: a note for each new AI model, added while the home page is open | Home page, or `python manage.py check_news` |
+
+All the AI code is in `NotesApp/notes/ai.py`. Run the tests, which need no API key, with
+`python manage.py test`.
