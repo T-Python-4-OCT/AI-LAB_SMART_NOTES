@@ -1,6 +1,9 @@
+from unittest.mock import patch
+
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from .ai import AIError, search_notes
 from .models import Note
 
 
@@ -35,6 +38,7 @@ class NoteTests(TestCase):
         self.note.refresh_from_db()
         self.assertEqual(self.note.title, "Updated title")
         self.assertEqual(self.note.body, "Updated body.")
+        self.assertEqual(Note.objects.count(), 1)
 
     def test_get_delete_page_does_not_delete_the_note(self):
         response = self.client.get(reverse("note_delete", args=[self.note.pk]))
@@ -60,12 +64,6 @@ class NoteTests(TestCase):
         self.note.refresh_from_db()
         self.assertEqual(self.note.tags, "practice, mode")
 
-    @override_settings(AI_PRACTICE_MODE=True)
-    def test_ask_my_notes_shows_the_answer(self):
-        response = self.client.post(reverse("ask_notes"), {"question": "What is a list?"})
-        self.assertContains(response, "What is a list?")
-        self.assertContains(response, "Practice mode")
-
     def test_search_finds_words_in_the_title_and_body(self):
         Note.objects.create(title="Shopping", body="Milk and bread")
         response = self.client.get(reverse("note_list"), {"q": "milk"})
@@ -86,3 +84,30 @@ class AIFeatureTests(TestCase):
     def test_ask_all_notes_shows_the_answer(self):
         response = self.client.post(reverse("ask_notes"), {"question": "What is a list?"})
         self.assertContains(response, "Practice mode")
+
+    def test_translate_shows_the_translation(self):
+        response = self.client.post(
+            reverse("note_translate", args=[self.note.pk]), {"language": "Arabic"}
+        )
+        self.assertContains(response, "AI translation (Arabic)")
+        self.assertContains(response, "Practice mode")
+
+    def test_translate_refuses_an_unknown_language(self):
+        response = self.client.post(
+            reverse("note_translate", args=[self.note.pk]), {"language": "Klingon"}
+        )
+        self.assertContains(response, "Choose a language from the list.")
+        self.assertNotContains(response, "AI translation")
+
+    @patch("notes.views.ask_ai", side_effect=AIError("AI problem"))
+    def test_ai_error_shows_a_message(self, fake_ask_ai):
+        response = self.client.post(
+            reverse("note_summarize", args=[self.note.pk]), follow=True
+        )
+        self.assertContains(response, "AI problem")
+
+    def test_search_notes_finds_only_matching_notes(self):
+        Note.objects.create(title="Shopping", body="Milk and bread.")
+        result = search_notes("milk")
+        self.assertIn("Shopping", result)
+        self.assertNotIn("Python lists", result)

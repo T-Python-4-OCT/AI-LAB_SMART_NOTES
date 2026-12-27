@@ -34,4 +34,26 @@
   {% csrf_token %}
   <button type="submit">Suggest tags</button>
 </form>
+
+<h2>Translate</h2>
+<form method="post" action="{% url 'note_translate' note.pk %}">
+  {% csrf_token %}
+  <label for="language">Language</label>
+  <select id="language" name="language">
+    <option>Arabic</option>
+    <option>English</option>
+    <option>French</option>
+    <option>Spanish</option>
+    <option>Turkish</option>
+    <option>Urdu</option>
+  </select>
+  <button type="submit">Translate</button>
+</form>
+
+{% if translation %}
+  <div class="box">
+    <strong>AI translation ({{ language }}):</strong>
+    <div dir="auto">{{ translation|linebreaks }}</div>
+  </div>
+{% endif %}
 {% endblock %}
