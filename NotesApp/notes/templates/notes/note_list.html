@@ -34,6 +34,13 @@
   </form>
 </div>
 <div id="results">
+  {% if not query %}
+  <nav class="filters" aria-label="Filter notes">
+    <a href="{% url 'note_list' %}" {% if not show %}aria-current="page"{% endif %}>All</a>
+    <a href="?show=mine" {% if show == 'mine' %}aria-current="page"{% endif %}>My notes</a>
+    <a href="?show=news" {% if show == 'news' %}aria-current="page"{% endif %}>AI news</a>
+  </nav>
+  {% endif %}
   <p class="quiet" role="status">
     {% if query %}{{ notes|length }} result{{ notes|length|pluralize }} for “<bdi>{{ query }}</bdi>”. <a href="{% url 'note_list' %}">Show all notes</a>
     {% elif notes %}{{ notes|length }} note{{ notes|length|pluralize }}{% endif %}
@@ -42,7 +49,7 @@
   {% if notes %}
   <ul class="cards">
     {% for note in notes %}
-    <li>
+    <li{% if forloop.first and not query %} class="feature"{% endif %}>
       <article class="card">
         {% include "notes/_picture.html" %}
         <div class="card-text">
@@ -59,6 +66,8 @@
   </ul>
   {% elif query %}
   <div class="empty"><h2>No notes found</h2><p class="quiet">Try a shorter word, or let the AI look for the meaning.</p><a class="button" href="{% url 'ask_notes' %}">Ask my notes</a></div>
+  {% elif show == 'news' %}
+  <div class="empty"><h2>No AI news yet</h2><p class="quiet">Press “Check now” to look for new AI models.</p></div>
   {% else %}
   <div class="empty"><h2>No notes yet</h2><p class="quiet">Write your first one. The AI can then summarize it, tag it and answer questions about it.</p><a class="button primary" href="{% url 'note_create' %}">Write a note</a></div>
   {% endif %}

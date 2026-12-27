@@ -3,12 +3,14 @@ from email.utils import format_datetime
 from unittest.mock import patch
 
 import httpx2
+from django.contrib.staticfiles import finders
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from google import genai
 from google.genai import types
 
 from . import ai, news
+from .topics import TOPICS, pick_topic
 from .models import NewsCheck, NewsItem, Note
 
 
@@ -48,6 +50,25 @@ class NoteTests(TestCase):
         self.assertTrue(Note.objects.filter(pk=self.note.pk).exists())
         self.client.post(url)
         self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
+
+
+class PictureTests(TestCase):
+    def test_topic_comes_from_the_words(self):
+        self.assertEqual(pick_topic("Python lists and dictionaries", ""), "data")
+        self.assertEqual(pick_topic("Team meeting", ""), "team")
+        self.assertEqual(pick_topic("النماذج والأمان في Django", "csrf_token يحمي النماذج"), "security")
+        self.assertEqual(pick_topic("Saturday", "I met a friend."), "idea")
+        self.assertEqual(pick_topic("Saturday", "", ["music"]), "music")
+
+    def test_every_topic_has_a_picture(self):
+        for topic in [*TOPICS, "idea"]:
+            self.assertIsNotNone(finders.find(f"notes/art/{topic}.svg"), topic)
+
+    def test_notes_can_be_filtered(self):
+        Note.objects.create(title="Mine", body="x")
+        Note.objects.create(title="GPT-9", body="x", source_url="https://openai.com/a")
+        self.assertNotContains(self.client.get(reverse("note_list"), {"show": "mine"}), "GPT-9")
+        self.assertNotContains(self.client.get(reverse("note_list"), {"show": "news"}), "Mine")
 
 
 class AIPageTests(TestCase):

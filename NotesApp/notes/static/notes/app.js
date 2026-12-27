@@ -169,8 +169,8 @@ if (newsForm) {
       const page = await loadPage(newsForm.action, { method: "POST", body: data });
       const added = page.querySelector("#toasts .toast.success");
       if (!added) return;
-      // Do not disturb someone who is searching.
-      if (!search.value.trim()) {
+      // Do not disturb someone who is searching or filtering.
+      if (!location.search) {
         document.querySelector("#results").innerHTML = page.querySelector("#results").innerHTML;
       }
       toasts.append(added);

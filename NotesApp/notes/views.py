@@ -12,10 +12,15 @@ from .models import NewsCheck, Note
 
 def note_list(request):
     query = request.GET.get("q", "").strip()
+    show = request.GET.get("show", "")
     notes = Note.objects.order_by("-created_at")
     if query:
         notes = notes.filter(Q(title__icontains=query) | Q(body__icontains=query))
-    context = {"notes": notes, "query": query, "news_check": NewsCheck.objects.first()}
+    elif show == "mine":
+        notes = notes.filter(source_url="")
+    elif show == "news":
+        notes = notes.exclude(source_url="")
+    context = {"notes": notes, "query": query, "show": show, "news_check": NewsCheck.objects.first()}
     return render(request, "notes/note_list.html", context)
 
 

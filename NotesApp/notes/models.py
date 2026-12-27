@@ -2,6 +2,8 @@ from urllib.parse import urlsplit
 
 from django.db import models
 
+from .topics import pick_topic
+
 
 class Note(models.Model):
     title = models.CharField(max_length=200)
@@ -16,6 +18,16 @@ class Note(models.Model):
     source_url = models.URLField(max_length=500, blank=True)
     image_url = models.URLField(max_length=1000, blank=True)
     published_on = models.DateField(null=True, blank=True)
+
+    @property
+    def art(self):
+        """The drawing for this note, such as notes/art/code.svg."""
+        return f"notes/art/{pick_topic(self.title, self.body, self.tags)}.svg"
+
+    @property
+    def tone(self):
+        """One of four background papers, so neighbours look different."""
+        return (self.pk or 0) % 4
 
     @property
     def source_name(self):
