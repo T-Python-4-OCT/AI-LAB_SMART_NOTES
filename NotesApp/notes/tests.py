@@ -28,6 +28,25 @@ class NoteTests(TestCase):
         })
         self.assertTrue(Note.objects.filter(title="Django").exists())
 
+    def test_can_edit_a_note_and_return_to_detail_page(self):
+        edit_url = reverse("note_edit", args=[self.note.pk])
+        response = self.client.get(edit_url)
+        self.assertContains(response, "Edit note")
+        self.assertEqual(response.context["form"]["title"].value(), "Python lists")
+
+        response = self.client.post(edit_url, {
+            "title": "Updated title",
+            "body": "Updated body."
+        })
+
+        self.assertRedirects(
+            response,
+            reverse("note_detail", args=[self.note.pk])
+        )
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.title, "Updated title")
+        self.assertEqual(self.note.body, "Updated body.")
+
     def test_search_finds_words_in_the_title_and_body(self):
         Note.objects.create(title="Shopping", body="Milk and bread")
 
