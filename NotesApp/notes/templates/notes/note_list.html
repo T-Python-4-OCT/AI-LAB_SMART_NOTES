@@ -1,13 +1,39 @@
 {% extends "notes/base.html" %}
 
 {% block content %}
-<h1>Smart Notes</h1>
-
-<ul>
+<section class="hero">
+  <h1>My notes</h1>
+  <form class="search row" method="get">
+    {% include "notes/icon.html" with name="search" %}
+    <input type="search" name="q" value="{{ query }}" placeholder="Search notes" aria-label="Search notes">
+    <button>{% include "notes/icon.html" with name="search" %} Search</button>
+  </form>
+  {% if query %}<a class="clear" href="{% url 'note_list' %}">{% include "notes/icon.html" with name="x" %} Clear search</a>{% endif %}
+</section>
+<ul class="grid">
   {% for note in notes %}
-    <li><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></li>
+    <li>
+      <a class="card paper" href="{% url 'note_detail' note.pk %}">
+        <div class="metadata">
+          {% include "notes/icon.html" with name="file" %}
+          <time datetime="{{ note.created_at|date:'c' }}">{% include "notes/icon.html" with name="calendar" %} {{ note.created_at|date:"j M Y" }}</time>
+        </div>
+        <h2>{{ note.title }}</h2>
+        <p>{{ note.body|truncatechars:145 }}</p>
+        <span class="open">Read note {% include "notes/icon.html" with name="open" %}</span>
+      </a>
+    </li>
   {% empty %}
-    <li>No notes found.</li>
+    <li class="paper empty">
+      {% if query %}{% include "notes/icon.html" with name="search" %}{% else %}{% include "notes/icon.html" with name="book" %}{% endif %}
+      <h2>{% if query %}No notes found.{% else %}Your notebook is empty{% endif %}</h2>
+      {% if query %}
+        <p>Try another title or a phrase from your notes.</p>
+      {% else %}
+        <p>Save a thought, a story, or an idea for later.</p>
+        <a class="button" href="{% url 'note_create' %}">{% include "notes/icon.html" with name="plus" %} Write your first note</a>
+      {% endif %}
+    </li>
   {% endfor %}
 </ul>
 {% endblock %}

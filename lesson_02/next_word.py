@@ -3,10 +3,14 @@
 import random
 
 text = """
-the cat sat on the mat . the dog sat on the sofa .
-the cat likes fish . the dog likes the ball .
-a student likes python . a student writes code on the laptop .
-the teacher likes clean code . the teacher writes on the board .
+python is fun . python is powerful .
+django is built with python .
+django makes web development easier .
+a student learns python .
+a student learns django .
+the developer writes python code .
+the developer builds django apps .
+AI is the future . AI is the revolution .
 """
 
 # 1. Learn: for every word, remember the words that came after it.
@@ -21,7 +25,7 @@ for i in range(len(words) - 1):
 print("After 'the' I have seen:", next_words["the"])
 
 # 2. Write: start with one word and keep choosing a next word.
-word = "the"
+word = "AI"
 sentence = [word]
 for i in range(8):
     if word not in next_words:

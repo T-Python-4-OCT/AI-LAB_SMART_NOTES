@@ -1,0 +1,16 @@
+{% extends "notes/base.html" %}
+
+{% block title %}Delete note{% endblock %}
+
+{% block content %}
+<section class="paper page confirm">
+  <h1>Delete note?</h1>
+  <h2>“{{ note.title }}”</h2>
+  <p>This will permanently delete the note. You can’t undo this action.</p>
+  <form method="post" class="actions">
+    {% csrf_token %}
+    <button>{% include "notes/icon.html" with name="trash" %} Confirm Delete</button>
+    <a class="button secondary" href="{% url 'note_detail' note.pk %}">{% include "notes/icon.html" with name="x" %} Cancel</a>
+  </form>
+</section>
+{% endblock %}

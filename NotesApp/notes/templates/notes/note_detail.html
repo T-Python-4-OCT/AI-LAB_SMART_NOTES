@@ -1,10 +1,56 @@
 {% extends "notes/base.html" %}
 
+{% load note_tags %}
+
 {% block title %}{{ note.title }}{% endblock %}
 
 {% block content %}
-<h1>{{ note.title }}</h1>
-<p>{{ note.created_at|date:"j M Y" }}</p>
-
-{{ note.body|linebreaks }}
+<article class="paper page">
+  <div class="actions">
+    <a class="back" href="{% url 'note_list' %}">{% include "notes/icon.html" with name="back" %} All notes</a>
+    <a class="button secondary" href="{% url 'note_edit' note.pk %}">{% include "notes/icon.html" with name="edit" %} Edit</a>
+    <a class="delete" href="{% url 'note_delete' note.pk %}">{% include "notes/icon.html" with name="trash" %} Delete</a>
+  </div>
+  <time datetime="{{ note.created_at|date:'c' }}">{% include "notes/icon.html" with name="calendar" %} {{ note.created_at|date:"j M Y" }}</time>
+  <h1>{{ note.title }}</h1>
+  {% if note.tags %}
+    <ul class="tags" aria-label="Tags: {{ note.tags }}">
+      {% for tag in note.tags|tag_list %}
+        <li>{{ tag }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <div class="prose">{{ note.body|linebreaks }}</div>
+  <section class="tools">
+    <h2>{% include "notes/icon.html" with name="sparkles" %} Note assistant</h2>
+    <div class="actions">
+      <form method="post" action="{% url 'note_summarize' note.pk %}">
+        {% csrf_token %}
+        <button class="secondary">{% include "notes/icon.html" with name="sparkles" %} Summarize</button>
+      </form>
+      <form method="post" action="{% url 'note_explain' note.pk %}">
+        {% csrf_token %}
+        <button class="secondary">{% include "notes/icon.html" with name="book" %} Explain Simply</button>
+      </form>
+      <form method="post" action="{% url 'note_tags' note.pk %}">
+        {% csrf_token %}
+        <button class="secondary">{% include "notes/icon.html" with name="tags" %} Suggest Tags</button>
+      </form>
+    </div>
+    {% if note.summary %}
+      <div class="result"><strong>{% include "notes/icon.html" with name="sparkles" %} Summary</strong>{{ note.summary|linebreaks }}</div>
+    {% endif %}
+    <form method="post" action="{% url 'note_ask' note.pk %}">
+      {% csrf_token %}
+      <label for="question">Ask about this note</label>
+      <div class="row">
+        <input type="text" name="question" id="question" maxlength="300" required value="{{ question }}" placeholder="Type a question…">
+        <button>{% include "notes/icon.html" with name="chat" %} Ask</button>
+      </div>
+      {% if answer %}
+        <div class="result answer"><strong>{% include "notes/icon.html" with name="chat" %} {{ answer_title|default:"Answer" }}</strong>{{ answer|linebreaks }}</div>
+      {% endif %}
+    </form>
+  </section>
+</article>
 {% endblock %}

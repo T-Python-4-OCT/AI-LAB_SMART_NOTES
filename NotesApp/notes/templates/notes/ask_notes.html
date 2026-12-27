@@ -1,0 +1,21 @@
+{% extends "notes/base.html" %}
+
+{% block title %}Ask My Notes{% endblock %}
+
+{% block content %}
+<article class="paper page">
+  <h1>Ask My Notes</h1>
+  <form method="post" class="tools">
+    {% csrf_token %}
+    <h2>{% include "notes/icon.html" with name="sparkles" %} Search across your notes</h2>
+    <label for="question">What would you like to know?</label>
+    <div class="row">
+      <input type="text" name="question" id="question" maxlength="300" required value="{{ question }}" placeholder="Who will design the home page?">
+      <button>{% include "notes/icon.html" with name="chat" %} Ask</button>
+    </div>
+    {% if answer %}
+      <div class="result answer"><strong>{% include "notes/icon.html" with name="chat" %} Answer</strong>{{ answer|linebreaks }}</div>
+    {% endif %}
+  </form>
+</article>
+{% endblock %}
