@@ -142,3 +142,21 @@ class NoteTests(TestCase):
             response,
             reverse("note_detail", args=[self.note.pk])
         )
+
+    @override_settings(AI_PRACTICE_MODE=True)
+    def test_can_ask_all_notes(self):
+        url = reverse("ask_notes")
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+
+        response = self.client.post(
+            url,
+            {"question": "What is a list?"},
+        )
+
+        self.assertContains(response, "What is a list?")
+        self.assertContains(
+            response,
+            "Practice mode: the AI answer will appear here."
+        )

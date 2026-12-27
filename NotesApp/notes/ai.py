@@ -1,7 +1,8 @@
 import json
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
-
+from django.db.models import Q
+from .models import Note
 from django.conf import settings
 from pydantic import BaseModel, ValidationError
 
@@ -120,3 +121,135 @@ def suggest_tags(note_text):
 
     except (OSError, ValidationError, ValueError, KeyError, TypeError):
         raise AIError("Could not get tags. Try again.")
+
+SEARCH_SYSTEM = """Answer questions about the user's notes.
+Search the notes first, and use only what they say.
+Use short English keywords for searching, even if the question is in Arabic.
+If no notes are found, try another keyword.
+Answer in the same language as the user's question.
+If the answer is not there, say "The notes do not say."
+Use plain text and short sentences."""
+
+
+def search_notes(word: str) -> str:
+    """Find notes containing the search words."""
+
+    word = word.strip()
+
+    if not word:
+        return "Please provide a search word."
+
+    print("The AI searched for:", word)
+
+    notes = Note.objects.all()
+
+    for term in word.split():
+        notes = notes.filter(
+            Q(title__icontains=term) | Q(body__icontains=term)
+        )
+
+    notes = notes[:5]
+
+    if not notes:
+        return "No notes found. Try another word."
+
+    return "\n\n".join(
+        f"Title: {note.title}\n{note.body}"
+        for note in notes
+    )
+SEARCH_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "search_notes",
+        "description": "Search notes by a single keyword in the title or body.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "word": {
+                    "type": "string",
+                    "description": "One search keyword, such as meeting or Python.",
+                }
+            },
+            "required": ["word"],
+        },
+    },
+}
+
+
+def ask_all_notes(question):
+    """Let the AI search the notes and answer the question."""
+
+    if settings.AI_PRACTICE_MODE:
+        return "Practice mode: the AI answer will appear here."
+
+    messages = [
+        {"role": "system", "content": SEARCH_SYSTEM},
+        {"role": "user", "content": question},
+    ]
+
+    searched = False
+
+    try:
+        for _ in range(5):
+            data = {
+                "model": settings.AI_MODEL,
+                "messages": messages,
+                "tools": [SEARCH_TOOL],
+                "stream": False,
+            }
+
+            request = Request(
+                "http://localhost:11434/api/chat",
+                data=json.dumps(data).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+
+            with urlopen(request, timeout=300) as response:
+                result = json.load(response)
+
+            message = result["message"]
+            messages.append(message)
+
+            tool_calls = message.get("tool_calls", [])
+
+            if not tool_calls:
+                if result.get("done_reason") != "stop":
+                    raise AIError("The AI did not finish its answer.")
+
+                if not searched:
+                    raise AIError("The AI did not search your notes. Try again.")
+
+                answer = message.get("content", "").strip()
+
+                if not answer:
+                    raise AIError("The AI returned an empty answer.")
+
+                return answer
+
+            for call in tool_calls:
+                function = call["function"]
+                name = function["name"]
+
+                if name == "search_notes":
+                    word = function["arguments"]["word"]
+
+                    if isinstance(word, str) and word.strip():
+                        tool_result = search_notes(word[:100])
+                        searched = True
+                    else:
+                        tool_result = "Please provide a valid search word."
+
+                else:
+                    tool_result = "Unknown tool."
+
+                messages.append({
+                    "role": "tool",
+                    "tool_name": name,
+                    "content": tool_result,
+                })
+
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        raise AIError("The AI could not search your notes. Try again.")
+
+    raise AIError("The AI did not finish its search. Try again.")
