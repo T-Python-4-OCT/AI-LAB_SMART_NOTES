@@ -1,54 +1,226 @@
 {% extends "notes/base.html" %}
 
-{% block title %}{{ note.title }}{% endblock %}
+{% block title %}{{ note.title }} | Smart Notes{% endblock %}
 
 {% block content %}
-<h1>{{ note.title }}</h1>
 
-<p>{{ note.created_at|date:"j M Y" }}</p>
+<!-- Back -->
 
-<p>
-  <a href="{% url 'note_edit' note.pk %}">Edit</a> |
-  <a href="{% url 'note_delete' note.pk %}">Delete</a>
-</p>
+<a href="{% url 'note_list' %}" class="back-link">
+    ← All notes
+</a>
 
-{{ note.body|linebreaks }}
 
-{% if note.summary %}
-  <div class="box">
-    <strong>AI summary:</strong> {{ note.summary }}
-  </div>
-{% endif %}
+<!-- Note Header -->
 
-<form method="post" action="{% url 'note_summarize' note.pk %}">
-  {% csrf_token %}
-  <button type="submit">Summarize</button>
-</form>
+<div class="page-heading">
 
-<h2>Ask about this note</h2>
+    <div>
 
-<form method="post" action="{% url 'note_ask' note.pk %}">
-  {% csrf_token %}
-  <input type="text" name="question" maxlength="300" required>
-  <button type="submit">Ask</button>
-</form>
+        <h1>{{ note.title }}</h1>
 
-{% if answer %}
-  <div class="box">
-    <strong>{{ question }}</strong>
-    {{ answer|linebreaks }}
-  </div>
-{% endif %}
+        <p>{{ note.created_at|date:"j M Y" }}</p>
 
-<h2>Tags</h2>
+    </div>
 
-{% if note.tags %}
-  <p>{{ note.tags }}</p>
-{% endif %}
+    <div class="actions">
 
-<form method="post" action="{% url 'note_tags' note.pk %}">
-  {% csrf_token %}
-  <button type="submit">Suggest tags</button>
-</form>
+        <a class="btn btn-secondary" href="{% url 'note_edit' note.pk %}">Edit</a>
+
+        <a class="btn btn-danger-outline" href="{% url 'note_delete' note.pk %}">Delete</a>
+
+    </div>
+
+</div>
+
+
+<!-- Note Content -->
+
+<article class="panel note-content" dir="auto">
+
+    {{ note.body|linebreaks }}
+
+</article>
+
+
+<!-- AI Tools -->
+
+<div class="ai-tools">
+
+
+    <!-- Summary -->
+
+    <section class="panel tool-card summary-card">
+
+        <h2>
+            <span class="tool-icon">✦</span>
+            AI summary
+        </h2>
+
+        {% if note.summary %}
+
+            <div class="box" dir="auto">
+                {{ note.summary|linebreaks }}
+            </div>
+
+        {% else %}
+
+            <p class="muted">
+                Generate a short summary of your note.
+            </p>
+
+        {% endif %}
+
+        <form method="post"
+              action="{% url 'note_summarize' note.pk %}"
+              data-ai-form>
+
+            {% csrf_token %}
+
+            <button type="submit" class="btn btn-primary">
+                Summarize
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- Ask about note -->
+
+    <section class="panel tool-card">
+
+        <h2>
+            <span class="tool-icon">?</span>
+            Ask about this note
+        </h2>
+
+        <form method="post"
+              action="{% url 'note_ask' note.pk %}"
+              data-ai-form>
+
+            {% csrf_token %}
+
+            <label for="note-question" class="sr-only">
+                Your question
+            </label>
+
+            <input
+                type="text"
+                id="note-question"
+                name="question"
+                maxlength="300"
+                value="{{ question }}"
+                placeholder="Ask a question..."
+                required
+            >
+
+            <button type="submit" class="btn btn-secondary">
+                Ask
+            </button>
+
+        </form>
+
+        {% if answer %}
+
+            <div class="box" dir="auto">
+
+                <strong>{{ question }}</strong>
+
+                {{ answer|linebreaks }}
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- Tags -->
+
+    <section class="panel tool-card">
+
+        <h2>
+            <span class="tool-icon">#</span>
+            Tags
+        </h2>
+
+        {% if note.tags %}
+
+            <p class="tag-text">
+                {{ note.tags }}
+            </p>
+
+        {% else %}
+
+            <p class="muted">
+                Generate relevant keywords for your note.
+            </p>
+
+        {% endif %}
+
+        <form method="post"
+              action="{% url 'note_tags' note.pk %}"
+              data-ai-form>
+
+            {% csrf_token %}
+
+            <button type="submit" class="btn btn-secondary">
+                Suggest tags
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- Term Match -->
+
+    <section class="panel tool-card summary-card">
+
+        <h2>
+            <span class="tool-icon">◇</span>
+            Term Match
+        </h2>
+
+        <p class="muted">
+            Test your knowledge by matching key terms
+            with their definitions.
+        </p>
+
+        <form method="post"
+              action="{% url 'note_term_match' note.pk %}"
+              data-ai-form>
+
+            {% csrf_token %}
+
+            <label for="term-count">
+                Number of terms
+            </label>
+
+            <select name="count" id="term-count">
+
+                <option value="5">5 Terms</option>
+
+                <option value="10">10 Terms</option>
+
+                <option value="15">15 Terms</option>
+
+            </select>
+
+            <button type="submit" class="btn btn-primary">
+                Start Term Match
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <p class="ai-notice">
+        AI-generated content may contain mistakes.
+    </p>
+
+</div>
 
 {% endblock %}

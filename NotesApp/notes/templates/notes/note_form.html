@@ -1,13 +1,59 @@
 {% extends "notes/base.html" %}
 
-{% block title %}{{ page_title|default:"New note" }}{% endblock %}
+{% block title %}
+    {{ page_title|default:"New note" }} | Smart Notes
+{% endblock %}
 
 {% block content %}
-<h1>{{ page_title|default:"New note" }}</h1>
 
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Save</button>
-</form>
+<div class="editor-page">
+
+    <a href="{% url 'note_list' %}" class="back-link">
+        ← All notes
+    </a>
+
+    <div class="page-heading">
+
+        <h1>{{ page_title|default:"New note" }}</h1>
+
+    </div>
+
+    <section class="panel editor-panel">
+
+        <form method="post" class="editor-form">
+
+            {% csrf_token %}
+
+            {{ form.as_p }}
+
+            <div class="actions">
+
+                <button type="submit" class="btn btn-primary">
+                    Save
+                </button>
+
+                {% if form.instance.pk %}
+
+                    <a href="{% url 'note_detail' form.instance.pk %}"
+                       class="btn btn-secondary">
+                        Cancel
+                    </a>
+
+                {% else %}
+
+                    <a href="{% url 'note_list' %}"
+                       class="btn btn-secondary">
+                        Cancel
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        </form>
+
+    </section>
+
+</div>
+
 {% endblock %}

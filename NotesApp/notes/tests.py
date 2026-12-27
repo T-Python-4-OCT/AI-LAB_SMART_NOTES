@@ -160,3 +160,126 @@ class NoteTests(TestCase):
             response,
             "Practice mode: the AI answer will appear here."
         )
+@override_settings(AI_PRACTICE_MODE=True)
+class TermMatchTests(TestCase):
+
+    def setUp(self):
+        self.note = Note.objects.create(
+            title="Python",
+            body="Python is a programming language.",
+        )
+
+        self.start_url = reverse(
+            "note_term_match",
+            args=[self.note.pk],
+        )
+
+        self.check_url = reverse(
+            "check_term_match",
+            args=[self.note.pk],
+        )
+
+    def test_can_start_term_match(self):
+        response = self.client.get(self.start_url)
+        self.assertEqual(response.status_code, 405)
+
+        response = self.client.post(
+            self.start_url,
+            {"count": 5},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Practice term 1")
+
+        game = self.client.session["term_match"]
+
+        self.assertEqual(game["total"], 5)
+        self.assertEqual(game["attempts"], 0)
+        self.assertEqual(game["matched"], [])
+
+    def test_can_check_matches_and_complete_game(self):
+        self.client.post(
+            self.start_url,
+            {"count": 5},
+        )
+
+        game = self.client.session["term_match"]
+        order = game["definition_order"]
+
+        # Incorrect match
+        response = self.client.post(
+            self.check_url,
+            {
+                "term_id": 0,
+                "definition_id": order.index(1),
+            },
+        )
+
+        self.assertFalse(response.json()["correct"])
+        self.assertEqual(response.json()["score"], 0)
+        self.assertEqual(response.json()["attempts"], 1)
+
+        # Match all five terms correctly
+        for term_id in range(5):
+
+            response = self.client.post(
+                self.check_url,
+                {
+                    "term_id": term_id,
+                    "definition_id": order.index(term_id),
+                },
+            )
+
+            self.assertTrue(response.json()["correct"])
+
+        result = response.json()
+
+        self.assertEqual(result["score"], 5)
+        self.assertEqual(result["attempts"], 6)
+        self.assertTrue(result["completed"])
+
+        # Reject repeated matches
+        response = self.client.post(
+            self.check_url,
+            {
+                "term_id": 0,
+                "definition_id": order.index(0),
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_cannot_match_without_starting_game(self):
+
+        response = self.client.post(
+            self.check_url,
+            {
+                "term_id": 0,
+                "definition_id": 0,
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    @patch("notes.views.generate_term_match")
+    def test_term_match_handles_ai_error(self, mock_generate):
+
+        mock_generate.side_effect = AIError(
+            "Could not generate Term Match. Try again."
+        )
+
+        response = self.client.post(
+            self.start_url,
+            {"count": 5},
+            follow=True,
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("note_detail", args=[self.note.pk]),
+        )
+
+        self.assertContains(
+            response,
+            "Could not generate Term Match. Try again.",
+        )

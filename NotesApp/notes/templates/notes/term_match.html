@@ -1,0 +1,186 @@
+{% extends "notes/base.html" %}
+
+{% block title %}Term Match | Smart Notes{% endblock %}
+
+{% block content %}
+
+<div class="tm-game"
+     id="term-match"
+     data-check-url="{% url 'check_term_match' note.pk %}"
+     data-total="{{ total }}">
+
+
+    <!-- Game Header -->
+
+    <div class="tm-header">
+
+        <a href="{% url 'note_detail' note.pk %}"
+           class="back-link">
+
+            &larr; Back to note
+
+        </a>
+
+        <h1>Term Match</h1>
+
+        <p>{{ note.title }}</p>
+
+        <p>Match each term with its correct definition.</p>
+
+    </div>
+
+
+    <!-- Game Statistics -->
+
+    <div class="tm-stats">
+
+        <div class="tm-stat">
+
+            <span>Matched</span>
+
+            <strong id="tm-score">
+                0 / {{ total }}
+            </strong>
+
+        </div>
+
+        <div class="tm-stat">
+
+            <span>Attempts</span>
+
+            <strong id="tm-attempts">
+                0
+            </strong>
+
+        </div>
+
+        <div class="tm-stat">
+
+            <span>Progress</span>
+
+            <strong id="tm-percentage">
+                0%
+            </strong>
+
+        </div>
+
+    </div>
+
+
+    <!-- Progress Bar -->
+
+    <div class="tm-progress">
+
+        <div id="tm-progress-bar"></div>
+
+    </div>
+
+
+    <!-- CSRF Token -->
+
+    <form id="tm-csrf">
+
+        {% csrf_token %}
+
+    </form>
+
+
+    <!-- Game Board -->
+
+    <div class="tm-board" id="tm-board">
+
+
+        <!-- Terms -->
+
+        <div class="tm-column">
+
+            <h2>Terms</h2>
+
+            {% for term in terms %}
+
+                <button
+                    type="button"
+                    class="tm-card tm-term"
+                    data-id="{{ term.id }}"
+                    dir="auto">
+
+                    {{ term.text }}
+
+                </button>
+
+            {% endfor %}
+
+        </div>
+
+
+        <!-- Definitions -->
+
+        <div class="tm-column">
+
+            <h2>Definitions</h2>
+
+            {% for definition in definitions %}
+
+                <button
+                    type="button"
+                    class="tm-card tm-definition"
+                    data-id="{{ definition.id }}"
+                    dir="auto">
+
+                    {{ definition.text }}
+
+                </button>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+
+    <!-- Feedback -->
+
+    <div id="tm-feedback"
+         class="tm-feedback"
+         role="status">
+
+        Select a term and its matching definition.
+
+    </div>
+
+
+    <!-- Final Results -->
+
+    <div id="tm-result" class="tm-result" hidden>
+
+        <div class="tm-trophy">&#127942;</div>
+
+        <h2>Challenge Completed!</h2>
+
+        <p>Great job! You matched all the terms.</p>
+
+        <h3 id="tm-final-score"></h3>
+
+        <p id="tm-final-attempts"></p>
+
+        <p id="tm-accuracy"></p>
+
+        <a href="{% url 'note_detail' note.pk %}"
+           class="btn btn-primary">
+
+            Back to note
+
+        </a>
+
+    </div>
+
+
+    <p class="tm-disclaimer">
+
+        AI-generated content may contain mistakes.
+
+    </p>
+
+</div>
+
+{% endblock %}
