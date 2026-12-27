@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from django.test import Client, TestCase
 from django.urls import reverse
+from .ai import AIError
 from .models import Note
 
 
@@ -98,3 +99,24 @@ class NoteTests(TestCase):
             self.note.summary,
             "Practice mode is on. No Gemini API call was made."
         )
+
+    def test_ai_failure_shows_message_and_preserves_existing_summary(self):
+        self.note.summary = "Existing summary"
+        self.note.save(update_fields=["summary"])
+        summarize_url = reverse("note_summarize", args=[self.note.pk])
+        friendly_message = (
+            "The AI service is temporarily unavailable. Please try again later."
+        )
+
+        with patch("notes.views.ask_ai", side_effect=AIError(friendly_message)):
+            response = self.client.post(summarize_url)
+
+        self.assertRedirects(
+            response,
+            reverse("note_detail", args=[self.note.pk]),
+            fetch_redirect_response=False
+        )
+        detail_response = self.client.get(response.url)
+        self.assertContains(detail_response, friendly_message)
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.summary, "Existing summary")
