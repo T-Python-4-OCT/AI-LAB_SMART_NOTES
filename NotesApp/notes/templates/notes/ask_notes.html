@@ -1,19 +1,17 @@
 {% extends "notes/base.html" %}
-
+{% block title %}Ask my notes · Smart Notes{% endblock %}
 {% block content %}
-<h1>Ask my notes</h1>
-
-<form method="post">
+<section class="panel assistant">
+  <svg class="badge" aria-hidden="true"><use href="#spark"/></svg>
+  <h1>Ask my notes</h1>
+  <p class="muted">Ask a question across all your notes.</p>
+  <form method="post" class="inline">
     {% csrf_token %}
-    <input type="text" name="question" maxlength="300" required>
-    <button type="submit">Ask</button>
-</form>
-
-{% if answer %}
-    <div class="box">
-        <strong>{{ question }}</strong>
-        {{ answer|linebreaks }}
-    </div>
-{% endif %}
-
+    <input type="text" name="question" maxlength="300" dir="auto" placeholder="What would you like to know?" aria-label="Your question" required>
+    <button>Ask</button>
+  </form>
+  {% if answer %}
+    <div class="box" dir="auto"><strong>{{ question }}</strong>{{ answer|linebreaks }}</div>
+  {% endif %}
+</section>
 {% endblock %}
