@@ -5,7 +5,7 @@ from django.db.models import Q
 from .models import Note
 from django.conf import settings
 from pydantic import BaseModel, ValidationError
-
+import re
 SYSTEM = "You are a helpful study assistant. Use simple words."
 
 
@@ -58,6 +58,11 @@ def ask_ai(prompt):
     except (ValueError, UnicodeError):
         raise AIError("The AI returned an invalid response.")
 
+    usage = result.get("usage", {})
+
+    print("Tokens in:", usage.get("input_tokens", 0))
+    print("Tokens out:", usage.get("output_tokens", 0))
+
     if result.get("stop_reason") != "end_turn":
         raise AIError("The AI did not finish its answer. Try again.")
 
@@ -67,6 +72,8 @@ def ask_ai(prompt):
         raise AIError("The AI returned an empty answer.")
 
     return text
+
+   
 
 
 def get_text(response):
@@ -124,7 +131,7 @@ def suggest_tags(note_text):
 
 SEARCH_SYSTEM = """Answer questions about the user's notes.
 Search the notes first, and use only what they say.
-Use short English keywords for searching, even if the question is in Arabic.
+Search using exactly one relevant English keyword at a time, even if the question is in Arabic.
 If no notes are found, try another keyword.
 Answer in the same language as the user's question.
 If the answer is not there, say "The notes do not say."
@@ -134,28 +141,38 @@ Use plain text and short sentences."""
 def search_notes(word: str) -> str:
     """Find notes containing the search words."""
 
-    word = word.strip()
+    terms = re.findall(r"\w+", word)
 
-    if not word:
+    if not terms:
         return "Please provide a search word."
 
     print("The AI searched for:", word)
 
     notes = Note.objects.all()
 
-    for term in word.split():
+    # Search for all words first.
+    for term in terms:
         notes = notes.filter(
             Q(title__icontains=term) | Q(body__icontains=term)
         )
 
-    notes = notes[:5]
+    results = list(notes[:5])
 
-    if not notes:
+    # If nothing matches, search for any word.
+    if not results:
+        query = Q()
+
+        for term in terms:
+            query |= Q(title__icontains=term) | Q(body__icontains=term)
+
+        results = list(Note.objects.filter(query)[:5])
+
+    if not results:
         return "No notes found. Try another word."
 
     return "\n\n".join(
         f"Title: {note.title}\n{note.body}"
-        for note in notes
+        for note in results
     )
 SEARCH_TOOL = {
     "type": "function",
