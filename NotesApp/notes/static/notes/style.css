@@ -19,7 +19,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { scroll-padding-top: 5rem; -webkit-text-size-adjust: 100%; }
+html { scroll-padding-top: 8rem; -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
@@ -84,7 +84,15 @@ a:hover { color: var(--primary-hover); }
 .brand:hover { color: var(--primary-hover); }
 .brand svg { width: 26px; height: 26px; flex: none; color: var(--primary); }
 
-.site-nav { display: flex; align-items: center; gap: 0.25rem; font-size: 0.875rem; }
+/* On phones the links take their own line under the name. */
+.site-nav {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
 
 .nav-link {
   display: inline-flex;
@@ -353,7 +361,7 @@ input:focus-visible, textarea:focus-visible { outline-offset: 0; }
   .page { padding: 2rem 1.5rem 4rem; }
   .site-header-inner { padding: 0.5rem 1.5rem; }
   .brand { font-size: 1.125rem; }
-  .site-nav { gap: 1rem; font-size: 0.9375rem; }
+  .site-nav { flex: none; gap: 1rem; font-size: 0.9375rem; }
   .site-nav .button { padding: 0 1rem; }
   .note-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panel { padding: 1.75rem; }

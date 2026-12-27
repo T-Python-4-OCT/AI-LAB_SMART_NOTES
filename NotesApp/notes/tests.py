@@ -1,9 +1,10 @@
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .ai import AIError
+from .ai import AIError, ask_all_notes, search_notes
 from .models import Note
 
 
@@ -122,3 +123,47 @@ class NoteTests(TestCase):
         )
         self.assertContains(response, "What does a list keep?")
         self.assertContains(response, "Practice mode: the AI answer will appear here.")
+
+    def test_ask_notes_page_opens(self):
+        response = self.client.get(reverse("ask_notes"))
+        self.assertContains(response, "<h1 class=\"page-title\">Ask my notes</h1>", html=True)
+
+    @override_settings(AI_PRACTICE_MODE=True)
+    def test_ask_notes_shows_the_question_and_answer(self):
+        response = self.client.post(reverse("ask_notes"), {"question": "What keeps items?"})
+        self.assertContains(response, "What keeps items?")
+        self.assertContains(response, "Practice mode: the AI answer will appear here.")
+
+    @patch("builtins.print")
+    def test_search_notes_finds_the_right_note(self, mock_print):
+        Note.objects.create(title="Django", body="A web framework.")
+        result = search_notes("ORDER")
+        self.assertIn("Python lists", result)
+        self.assertIn("A list keeps items in order.", result)
+        self.assertNotIn("Django", result)
+        mock_print.assert_called_once_with("The AI searched for: ORDER")
+
+    @patch("builtins.print")
+    def test_search_notes_without_results_returns_a_message(self, mock_print):
+        for word in ("banana", "", "  "):
+            self.assertEqual(search_notes(word), "No notes found. Try another word.")
+
+    @override_settings(AI_PRACTICE_MODE=False)
+    @patch("builtins.print")
+    @patch("notes.ai.OpenAI")
+    def test_ask_all_notes_runs_the_search_and_returns_the_answer(self, mock_openai, mock_print):
+        tool_call = SimpleNamespace(
+            type="function_call", name="search_notes", call_id="call_1", arguments='{"word": "list"}'
+        )
+        mock_create = mock_openai.return_value.responses.create
+        mock_create.side_effect = [
+            SimpleNamespace(status="completed", output=[tool_call], output_text=""),
+            SimpleNamespace(status="completed", output=[], output_text="A list keeps items."),
+        ]
+        self.assertEqual(ask_all_notes("What is a list?"), "A list keeps items.")
+        self.assertEqual(mock_create.call_count, 2)
+        question, sent_tool_call, search_result = mock_create.call_args.kwargs["input"]
+        self.assertEqual(sent_tool_call, tool_call)
+        self.assertEqual(search_result["type"], "function_call_output")
+        self.assertEqual(search_result["call_id"], "call_1")
+        self.assertIn("A list keeps items in order.", search_result["output"])

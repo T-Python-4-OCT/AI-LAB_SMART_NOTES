@@ -22,6 +22,7 @@
       {% with current=request.resolver_match.url_name %}
       <nav class="site-nav" aria-label="Main">
         <a class="nav-link" href="{% url 'note_list' %}"{% if current == "note_list" %} aria-current="page"{% endif %}>All notes</a>
+        <a class="nav-link" href="{% url 'ask_notes' %}"{% if current == "ask_notes" %} aria-current="page"{% endif %}>Ask my notes</a>
         <a class="button" href="{% url 'note_create' %}"{% if current == "note_create" %} aria-current="page"{% endif %}>New note</a>
       </nav>
       {% endwith %}
