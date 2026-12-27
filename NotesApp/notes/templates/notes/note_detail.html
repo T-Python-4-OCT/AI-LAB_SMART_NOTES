@@ -5,6 +5,40 @@
 {% block content %}
 <h1>{{ note.title }}</h1>
 <p>{{ note.created_at|date:"j M Y" }}</p>
+<div>
+  <a href="{% url 'note_edit' note.pk %}">Edit</a> |
+  <form method="post" action="{% url 'note_delete' note.pk %}" style="display:inline" onsubmit="return confirm('متأكد أنك تريد حذف هذه الملاحظة؟')">
+    {% csrf_token %}
+    <button type="submit">Delete</button>
+  </form>
+</div>
 
 {{ note.body|linebreaks }}
+{% if note.summary %}
+  <div class="box"><strong>AI summary:</strong> {{ note.summary }}</div>
+{% endif %}
+<form method="post" action="{% url 'note_summarize' note.pk %}">
+  {% csrf_token %}
+  <button type="submit">Summarize</button>
+</form>
+<form method="post" action="{% url 'note_explain' note.pk %}">
+  {% csrf_token %}
+  <button type="submit">Explain simply</button>
+</form>
+
+<h2><label for="question">Ask about this note</label></h2>
+<form method="post" action="{% url 'note_ask' note.pk %}">
+  {% csrf_token %}
+  <input type="text" id="question" name="question" maxlength="300" required dir="auto" value="{{ question }}">
+  <button type="submit">Ask</button>
+</form>
+{% if answer %}
+  <div class="box" dir="auto"><strong>{{ question }}</strong>{{ answer|linebreaks }}</div>
+{% endif %}
+<h2>Tags</h2>
+{% if note.tags %}<p>{{ note.tags }}</p>{% endif %}
+<form method="post" action="{% url 'note_tags' note.pk %}">
+  {% csrf_token %}
+  <button type="submit">Suggest tags</button>
+</form>
 {% endblock %}
