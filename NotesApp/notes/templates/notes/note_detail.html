@@ -2,9 +2,92 @@
 
 {% block title %}{{ note.title }}{% endblock %}
 
-{% block content %}
-<h1>{{ note.title }}</h1>
-<p>{{ note.created_at|date:"j M Y" }}</p>
+{% block intro %}
+<h1 dir="auto">{{ note.title }}</h1>
+<p>{{ note.created_at|date:"j M Y" }}{% if note.is_pinned %} · 📌 Pinned{% endif %}</p>
+{% endblock %}
 
-{{ note.body|linebreaks }}
+{% block content %}
+<div class="note-layout">
+  <article class="card">
+    <div class="actions">
+      <a class="button light" href="{% url 'note_edit' note.pk %}">Edit</a>
+      <form method="post" action="{% url 'note_pin' note.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="button light">{% if note.is_pinned %}Unpin{% else %}Pin{% endif %}</button>
+      </form>
+      <a class="button delete" href="{% url 'note_delete' note.pk %}">Delete</a>
+    </div>
+    <div class="note-text" dir="auto">{{ note.body|linebreaks }}</div>
+  </article>
+
+  <aside class="card tools" aria-label="AI tools">
+    <header>
+      <h2>AI tools</h2>
+      <p class="muted">AI writes these answers. They can be wrong.</p>
+    </header>
+
+    <section class="tool" id="summary" data-part>
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/></svg>
+        Summary
+      </h2>
+      {% if note.summary %}
+        <div class="answer" dir="auto">{{ note.summary }}</div>
+      {% endif %}
+      <form method="post" action="{% url 'note_summarize' note.pk %}#summary" data-ai>
+        {% csrf_token %}
+        <button type="submit" class="button{% if note.summary %} light{% endif %}"><span>Summarize</span></button>
+      </form>
+    </section>
+
+    <section class="tool" id="tags" data-part>
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h8l10 10-7 7L3 11Z"/><circle cx="7.5" cy="8.5" r="1"/></svg>
+        Tags
+      </h2>
+      {% if note.tags %}
+        <div class="tags">{% for tag in note.tag_list %}<span class="tag">{{ tag }}</span>{% endfor %}</div>
+      {% endif %}
+      <form method="post" action="{% url 'note_tags' note.pk %}#tags" data-ai>
+        {% csrf_token %}
+        <button type="submit" class="button{% if note.tags %} light{% endif %}"><span>Suggest tags</span></button>
+      </form>
+    </section>
+
+    <section class="tool" id="ask" data-part>
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H10l-5 4v-4H4Z"/></svg>
+        Ask about this note
+      </h2>
+      <form method="post" action="{% url 'note_ask' note.pk %}#ask" class="row" data-ai>
+        {% csrf_token %}
+        <input type="text" name="question" maxlength="300" aria-label="Your question" placeholder="Your question" dir="auto" required>
+        <button type="submit" class="button"><span>Ask</span></button>
+      </form>
+      {% if answer %}
+        <div class="answer" dir="auto"><mark>{{ question }}</mark>{{ answer|linebreaks }}</div>
+      {% endif %}
+    </section>
+
+    <section class="tool" id="quiz" data-part>
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 7 2 2 3-4M3 17l2 2 3-4M12 7h9M12 17h9"/></svg>
+        Quiz me
+      </h2>
+      {% if quiz %}
+        <div class="answer">
+          <p class="muted">Click a question to see the answer.</p>
+          {% for item in quiz %}
+            <details dir="auto"><summary>{{ item.question }}</summary>{{ item.answer }}</details>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <form method="post" action="{% url 'note_quiz' note.pk %}#quiz" data-ai>
+        {% csrf_token %}
+        <button type="submit" class="button"><span>Make a quiz</span></button>
+      </form>
+    </section>
+  </aside>
+</div>
 {% endblock %}

@@ -1,0 +1,21 @@
+{% extends "notes/base.html" %}
+
+{% block title %}Delete note{% endblock %}
+
+{% block intro_class %}narrow{% endblock %}
+{% block main_class %}narrow{% endblock %}
+
+{% block intro %}
+<h1 dir="auto">Delete "{{ note.title }}"?</h1>
+{% endblock %}
+
+{% block content %}
+<form method="post" class="card">
+  {% csrf_token %}
+  <p>You cannot undo this.</p>
+  <div class="actions">
+    <button type="submit" class="button danger">Delete</button>
+    <a class="button light" href="{% url 'note_detail' note.pk %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
