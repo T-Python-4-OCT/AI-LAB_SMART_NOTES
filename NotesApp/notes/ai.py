@@ -17,15 +17,30 @@ class AIError(Exception):
     """A problem we can explain to the user in one friendly sentence."""
 
 
+OPENROUTER_BASE_URL = "https://openrouter.ai/api"
+
+
+def read_key(name):
+    """Return the key from the environment, or "" when it is empty or a placeholder."""
+    key = os.getenv(name, "").strip()
+    if key.startswith("paste-your-"):
+        return ""
+    return key
+
+
 def get_client():
-    """Return an AI client, or raise AIError when the key is missing."""
-    # ANTHROPIC_API_KEY is a Claude Console key. ANTHROPIC_AUTH_TOKEN is used for
-    # OpenRouter, together with ANTHROPIC_BASE_URL (see .env.example).
-    keys = [os.getenv("ANTHROPIC_API_KEY", ""), os.getenv("ANTHROPIC_AUTH_TOKEN", "")]
-    if not any(key.strip() and not key.startswith("paste-your-") for key in keys):
-        raise AIError("No API key found. Add your key to the .env file.")
-    # The SDK reads the key and ANTHROPIC_BASE_URL from the environment.
-    return anthropic.Anthropic()
+    """Return an AI client, or raise AIError when no key is set.
+
+    OPENROUTER_API_KEY: an OpenRouter key. The same Anthropic SDK talks to
+    OpenRouter's Claude-compatible address, so the rest of the code does not change.
+    ANTHROPIC_API_KEY: a Claude Console key (the course's default).
+    """
+    openrouter_key = read_key("OPENROUTER_API_KEY")
+    if openrouter_key:
+        return anthropic.Anthropic(auth_token=openrouter_key, base_url=OPENROUTER_BASE_URL)
+    if read_key("ANTHROPIC_API_KEY"):
+        return anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
+    raise AIError("No API key found. Add your key to the .env file.")
 
 
 def friendly_error(error):

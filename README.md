@@ -44,22 +44,15 @@ The app reads its AI settings from `NotesApp/.env`. Git never commits this file 
 | Key | What it does |
 | --- | --- |
 | `AI_PRACTICE_MODE` | `on` means the AI buttons answer with a fixed practice text, so nothing is sent and nothing costs money. `off` means the app calls the real AI. |
-| `ANTHROPIC_API_KEY` | Your key from the [Claude Console](https://platform.claude.com). Paste it with no spaces and no quotes. Never put it in code, HTML or chat. |
-| `AI_MODEL` | Optional. The Claude model to use. The default is `claude-opus-5-6`, and `claude-haiku-5-5` is much cheaper. |
+| `OPENROUTER_API_KEY` | Your key from [OpenRouter](https://openrouter.ai/keys) (`sk-or-...`). The app sends it to OpenRouter's Claude-compatible address (`https://openrouter.ai/api`), so the same Anthropic SDK code works. |
+| `ANTHROPIC_API_KEY` | Use this instead of `OPENROUTER_API_KEY` if you have a key from the [Claude Console](https://platform.claude.com). |
+| `AI_MODEL` | The model. This project uses `anthropic/claude-haiku-5.5` on OpenRouter: it is cheap, and every feature passes with it. The course's model is `claude-opus-5-6` (`anthropic/claude-opus-5.6` on OpenRouter), and it needs more credit. |
 
-### Using an OpenRouter key instead
-
-The app can also reach Claude through [OpenRouter](https://openrouter.ai). The SDK stays the same, and only the address and the key change.
-Leave `ANTHROPIC_API_KEY` empty and add:
-
-| Key | Value |
-| --- | --- |
-| `ANTHROPIC_BASE_URL` | `https://openrouter.ai/api` |
-| `ANTHROPIC_AUTH_TOKEN` | Your OpenRouter key (`sk-or-...`) |
-| `AI_MODEL` | `anthropic/claude-opus-5.6`, the same model as the course (`anthropic/claude-haiku-5.5` is cheaper) |
+Paste keys with no spaces and no quotes. Never put a key in code, HTML or chat.
 
 To use the real AI, put your key in `.env`, set `AI_PRACTICE_MODE=off`, and **restart the server**: Django reads `.env` only when it starts.
-If your key ever leaks, delete it in the Console and create a new one.
+If your key ever leaks, delete it on the site you got it from, and create a new one.
+If the app says your account does not have enough credit, add credit, or choose a cheaper `AI_MODEL`.
 
 ## Features
 

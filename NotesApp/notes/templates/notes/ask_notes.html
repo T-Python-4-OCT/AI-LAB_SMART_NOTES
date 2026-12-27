@@ -18,7 +18,7 @@
   </form>
 
   {% if answer %}
-    <div class="ai-box" dir="auto"><span class="label">{{ question }}</span>{{ answer|linebreaks }}</div>
+    <div class="ai-box"><span class="label" dir="auto">{{ question }}</span><div dir="auto">{{ answer|linebreaks }}</div></div>
   {% endif %}
 </div>
 {% endblock %}

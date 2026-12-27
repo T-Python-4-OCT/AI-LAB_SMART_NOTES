@@ -33,7 +33,7 @@
     <h2>Summary</h2>
     <p>A short summary, saved with the note.</p>
     {% if note.summary %}
-      <div class="ai-box" dir="auto"><span class="label">AI summary:</span>{{ note.summary }}</div>
+      <div class="ai-box"><span class="label">AI summary:</span><div dir="auto">{{ note.summary }}</div></div>
     {% endif %}
     <form method="post" action="{% url 'note_summarize' note.pk %}" class="ai-form" style="margin-top: 0.85rem;">
       {% csrf_token %}
@@ -62,7 +62,7 @@
       <button type="submit">Ask</button>
     </form>
     {% if answer %}
-      <div class="ai-box" dir="auto"><span class="label">{{ question }}</span>{{ answer|linebreaks }}</div>
+      <div class="ai-box"><span class="label" dir="auto">{{ question }}</span><div dir="auto">{{ answer|linebreaks }}</div></div>
     {% endif %}
   </section>
 
@@ -79,7 +79,7 @@
       <button type="submit">Translate</button>
     </form>
     {% if translation %}
-      <div class="ai-box" dir="auto"><span class="label">Translation ({{ language }})</span>{{ translation|linebreaks }}</div>
+      <div class="ai-box"><span class="label">Translation ({{ language }})</span><div dir="auto">{{ translation|linebreaks }}</div></div>
     {% endif %}
   </section>
 </div>

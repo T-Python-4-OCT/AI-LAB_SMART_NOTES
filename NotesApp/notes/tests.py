@@ -10,6 +10,10 @@ from django.urls import reverse
 from .ai import search_notes
 from .models import Note
 
+# Tests control the keys themselves, so a real key in .env is never used.
+TEST_KEYS = {"ANTHROPIC_API_KEY": "test-key", "OPENROUTER_API_KEY": ""}
+NO_KEYS = {"ANTHROPIC_API_KEY": "", "OPENROUTER_API_KEY": ""}
+
 REQUEST = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
 
 
@@ -74,7 +78,7 @@ class NoteTests(TestCase):
 
 # These tests never call the real AI: they replace the SDK client with a mock.
 @override_settings(AI_PRACTICE_MODE=False)
-@mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"})
+@mock.patch.dict(os.environ, TEST_KEYS)
 class AIErrorTests(TestCase):
     def setUp(self):
         self.note = Note.objects.create(title="Python lists", body="A list keeps items in order.")
@@ -91,7 +95,7 @@ class AIErrorTests(TestCase):
         self.assertEqual(self.note.summary, "")
 
     def test_missing_key(self):
-        with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "", "ANTHROPIC_AUTH_TOKEN": ""}):
+        with mock.patch.dict(os.environ, NO_KEYS):
             response = self.client.post(self.url, follow=True)
         self.assert_friendly(response, "No API key found.")
 
@@ -131,7 +135,7 @@ class AIErrorTests(TestCase):
 
 
 @override_settings(AI_PRACTICE_MODE=False)
-@mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"})
+@mock.patch.dict(os.environ, TEST_KEYS)
 class AskNoteTests(TestCase):
     def setUp(self):
         self.note = Note.objects.create(title="Meeting", body="Sara will design the home page.")
@@ -162,7 +166,7 @@ class AskNoteTests(TestCase):
 
 
 @override_settings(AI_PRACTICE_MODE=False)
-@mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"})
+@mock.patch.dict(os.environ, TEST_KEYS)
 class TagTests(TestCase):
     def setUp(self):
         self.note = Note.objects.create(title="Python lists", body="A list keeps items in order.")
@@ -205,7 +209,7 @@ class TagTests(TestCase):
 
 
 @override_settings(AI_PRACTICE_MODE=False)
-@mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"})
+@mock.patch.dict(os.environ, TEST_KEYS)
 class AskMyNotesTests(TestCase):
     def setUp(self):
         Note.objects.create(title="Meeting", body="Sara will design the home page.")
@@ -267,7 +271,7 @@ class AIFeatureTests(TestCase):
 
 
 @override_settings(AI_PRACTICE_MODE=False)
-@mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"})
+@mock.patch.dict(os.environ, TEST_KEYS)
 class TranslateTests(TestCase):
     def setUp(self):
         self.note = Note.objects.create(title="Python lists", body="A list keeps items in order.")
@@ -316,17 +320,18 @@ class OpenRouterKeyTests(TestCase):
         self.note = Note.objects.create(title="Python lists", body="A list keeps items in order.")
         self.url = reverse("note_summarize", args=[self.note.pk])
 
-    @mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "", "ANTHROPIC_AUTH_TOKEN": "or-test-token"})
-    def test_auth_token_alone_is_enough(self):
+    @mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "", "OPENROUTER_API_KEY": "or-test-key"})
+    def test_openrouter_key_uses_the_openrouter_address(self):
         with mock.patch("notes.ai.anthropic.Anthropic") as client_class:
             client_class.return_value.messages.create.return_value = fake_reply("Lists keep order.")
             response = self.client.post(self.url, follow=True)
         self.assertContains(response, "Lists keep order.")
+        client_class.assert_called_once_with(auth_token="or-test-key", base_url="https://openrouter.ai/api")
 
     @mock.patch.dict(
         os.environ,
-        {"ANTHROPIC_API_KEY": "", "ANTHROPIC_AUTH_TOKEN": "paste-your-openrouter-key-here"},
+        {"ANTHROPIC_API_KEY": "", "OPENROUTER_API_KEY": "paste-your-openrouter-key-here"},
     )
-    def test_placeholder_token_counts_as_missing(self):
+    def test_placeholder_key_counts_as_missing(self):
         response = self.client.post(self.url, follow=True)
         self.assertContains(response, "No API key found.")
