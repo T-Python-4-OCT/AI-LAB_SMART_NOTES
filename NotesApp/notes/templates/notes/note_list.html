@@ -1,16 +1,22 @@
 {% extends "notes/base.html" %}
 
 {% block content %}
-<h1>Smart Notes</h1>
-<form method="get">
-  <input type="text" name="q" value="{{ query }}" placeholder="Search notes">
-  <button type="submit">Search</button>
-</form>
-<ul>
+<div class="hero">
+  <h1>Smart <span class="mark">Notes</span></h1>
+  <p class="subtitle">Write, search and ask your notes</p>
+  <form method="get" class="row">
+    <div class="field">
+      <input type="text" name="q" value="{{ query }}" placeholder="Search notes" aria-label="Search notes">
+    </div>
+    <button type="submit">Search</button>
+  </form>
+</div>
+
+<ul class="numbered">
   {% for note in notes %}
     <li><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></li>
   {% empty %}
-    <li>No notes found.</li>
+    <li class="empty">No notes found.</li>
   {% endfor %}
 </ul>
 {% endblock %}

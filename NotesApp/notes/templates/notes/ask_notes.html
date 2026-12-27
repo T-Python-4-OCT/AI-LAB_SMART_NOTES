@@ -1,12 +1,16 @@
 {% extends "notes/base.html" %}
 
 {% block content %}
-<h1>Ask my notes</h1>
-<form method="post">
-  {% csrf_token %}
-  <input type="text" name="question" maxlength="300" required>
-  <button type="submit">Ask</button>
-</form>
+<div class="hero">
+  <h1>Ask my <span class="mark">notes</span></h1>
+  <form method="post" class="row">
+    {% csrf_token %}
+    <div class="field">
+      <input type="text" name="question" maxlength="300" required aria-label="Question about my notes">
+    </div>
+    <button type="submit">Ask</button>
+  </form>
+</div>
 
 {% if answer %}
   <div class="box"><strong>{{ question }}</strong>{{ answer|linebreaks }}</div>
