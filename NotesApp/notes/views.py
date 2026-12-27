@@ -1,11 +1,13 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from . import ai
+from . import ai, news
 from .forms import IdeaMixForm, NoteForm, QuestionForm
-from .models import Note
+from .models import NewsCheck, Note
 
 
 def note_list(request):
@@ -13,7 +15,7 @@ def note_list(request):
     notes = Note.objects.order_by("-created_at")
     if query:
         notes = notes.filter(Q(title__icontains=query) | Q(body__icontains=query))
-    context = {"notes": notes, "query": query}
+    context = {"notes": notes, "query": query, "news_check": NewsCheck.objects.first()}
     return render(request, "notes/note_list.html", context)
 
 
@@ -135,3 +137,25 @@ def idea_mixer(request):
         form = IdeaMixForm(initial=dict(zip(["first", "second"], pair)))
     context["form"] = form
     return render(request, "notes/idea_mixer.html", context)
+
+
+@require_POST
+def check_news(request):
+    """Add notes about new AI models. The home page also calls this by itself (auto)."""
+    auto = "auto" in request.POST
+    if not news.start_check(news.CHECK_EVERY if auto else timedelta(seconds=30)):
+        if not auto:
+            messages.info(request, "We checked a moment ago. Try again in a minute.")
+        return redirect("note_list")
+    try:
+        added = news.add_new_releases()
+    except (ai.AIError, news.NewsError) as error:
+        if not auto:  # nobody asked for an automatic check, so do not show its errors
+            messages.error(request, str(error))
+        return redirect("note_list")
+    if added:
+        names = ", ".join(note.title for note in added)
+        messages.success(request, f"New AI news added: {names}")
+    elif not auto:
+        messages.info(request, "No new AI models since the last check.")
+    return redirect("note_list")

@@ -157,3 +157,26 @@ if (editor) {
   });
   window.addEventListener("beforeunload", event => { if (unsaved) event.preventDefault(); });
 }
+
+// AI news: look for new models while the home page is open. The server decides if it is time.
+const newsForm = document.querySelector("#news-form");
+if (newsForm) {
+  const checkNews = async () => {
+    if (newsForm.dataset.busy) return;
+    const data = new FormData(newsForm);
+    data.set("auto", "yes");
+    try {
+      const page = await loadPage(newsForm.action, { method: "POST", body: data });
+      const added = page.querySelector("#toasts .toast.success");
+      if (!added) return;
+      // Do not disturb someone who is searching.
+      if (!search.value.trim()) {
+        document.querySelector("#results").innerHTML = page.querySelector("#results").innerHTML;
+      }
+      toasts.append(added);
+      prepareToast(added);
+    } catch { /* nobody asked for this check, so stay quiet; it runs again later */ }
+  };
+  checkNews();
+  setInterval(checkNews, 15 * 60 * 1000);
+}

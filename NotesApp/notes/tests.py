@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+from email.utils import format_datetime
 from unittest.mock import patch
 
 import httpx2
@@ -6,8 +8,8 @@ from django.urls import reverse
 from google import genai
 from google.genai import types
 
-from . import ai
-from .models import Note
+from . import ai, news
+from .models import NewsCheck, NewsItem, Note
 
 
 class NoteTests(TestCase):
@@ -167,3 +169,112 @@ class GeminiCallTests(SimpleTestCase):
                     self.call(**problem)
                 self.assertIn(expected, str(caught.exception))
                 self.assertNotIn("secret details", str(caught.exception))
+
+
+class NewsTests(TestCase):
+    """Pretend feeds and a pretend AI."""
+
+    def setUp(self):
+        self.pages = {"https://openai.com/a": "<nav>Menu</nav><p>GPT-9 is <b>out</b>.</p>"}
+        self.items = [("GPT-9 is here", "https://openai.com/a", 1), ("New office", "https://openai.com/b", 1)]
+        self.offline = False
+        self.asked = []
+        self.announces = True
+
+    def download(self, url):
+        request = httpx2.Request("GET", url)
+        if self.offline:
+            raise httpx2.ConnectError("offline", request=request)
+        if url == news.FEEDS[0]:
+            now = datetime.now(timezone.utc)
+            text = "<rss><channel>" + "".join(
+                f"<item><title>{title}</title><link>{link}</link>"
+                f"<pubDate>{format_datetime(now - timedelta(days=days))}</pubDate></item>"
+                for title, link, days in self.items
+            ) + "</channel></rss>"
+        elif url in self.pages:
+            text = self.pages[url]
+        else:
+            raise httpx2.ConnectError("no such page", request=request)
+        return httpx2.Response(200, text=text, request=request)
+
+    def gemini(self, prompt, reply_type=None):
+        self.asked.append(prompt)
+        if reply_type is ai.ReleasesReply:
+            lines = [line for line in prompt.splitlines() if "GPT-9 is here" in line]
+            return reply_type(releases=[
+                {"headline_number": int(line.split(".")[0]), "company": "OpenAI", "model_name": "GPT-9"}
+                for line in lines
+            ] + [{"headline_number": 99, "company": "X", "model_name": "Made up"}])
+        return reply_type(
+            announces_this_model=self.announces, model_name="GPT-9", company="OpenAI", body="A new model."
+        )
+
+    def check(self, **data):
+        with patch("notes.news._download", self.download), patch("notes.ai._call_gemini", self.gemini):
+            return self.client.post(reverse("check_news"), data, follow=True)
+
+    def allow_next_check(self):
+        NewsCheck.objects.update(checked_at=datetime.now(timezone.utc) - timedelta(days=1))
+
+    def test_a_release_becomes_a_note_with_its_source(self):
+        self.assertContains(self.check(auto="yes"), "New AI news added: GPT-9 (OpenAI)")
+        note = Note.objects.get()
+        self.assertEqual((note.source_url, note.tags), ("https://openai.com/a", ["ai news", "openai"]))
+        self.assertIn("GPT-9 is out", self.asked[1])
+        self.assertNotIn("Menu", self.asked[1])
+        self.assertContains(self.client.get(reverse("note_detail", args=[note.pk])), "https://openai.com/a")
+
+    def test_a_deleted_note_does_not_come_back(self):
+        self.check()
+        Note.objects.all().delete()
+        self.allow_next_check()
+        self.assertContains(self.check(), "No new AI models")
+        self.assertEqual(Note.objects.count(), 0)
+        self.assertEqual(len(self.asked), 2)  # nothing new, so the AI was not asked again
+
+    def test_known_models_are_sent_to_the_ai(self):
+        self.check()
+        self.allow_next_check()
+        self.items.append(("More about GPT-9", "https://openai.com/c", 0))
+        self.check()
+        self.assertIn("we already have them: GPT-9.", self.asked[-1])
+
+    def test_automatic_checks_wait(self):
+        self.check(auto="yes")
+        self.items.append(("GPT-9 is here again", "https://openai.com/c", 0))
+        self.check(auto="yes")
+        self.assertEqual(Note.objects.count(), 1)
+
+    def test_old_news_and_unknown_sites_are_ignored(self):
+        self.items = [("GPT-9 is here", "https://openai.com/a", 60),
+                      ("GPT-9 is here", "https://evil.example/a", 1),
+                      ("GPT-9 is here", "http://openai.com/a", 1)]
+        self.check()
+        self.assertEqual(self.asked, [])
+
+    def test_errors_are_shown_only_when_the_user_asked(self):
+        self.offline = True
+        self.assertContains(self.check(), "Could not reach the news sites")
+        self.allow_next_check()
+        self.assertNotContains(self.check(auto="yes"), "Could not reach the news sites")
+
+    def test_an_article_about_something_else_is_skipped(self):
+        self.announces = False
+        self.assertContains(self.check(), "No new AI models")
+        self.assertEqual(Note.objects.count(), 0)
+        self.assertEqual(NewsItem.objects.get(link="https://openai.com/a").model_name, "")
+
+    def test_companies_take_turns(self):
+        releases = [{"company": c} for c in ["OpenAI", "openai", "Google", "OpenAI", "Mistral"]]
+        order = [r["company"] for r in news._mix_companies(releases)]
+        self.assertEqual(order, ["OpenAI", "Google", "Mistral", "openai", "OpenAI"])
+
+    def test_a_failed_ai_call_is_tried_again_next_time(self):
+        with patch("notes.news._download", self.download), \
+                patch("notes.ai._call_gemini", side_effect=ai.AIError("AI is resting")):
+            self.assertContains(self.client.post(reverse("check_news"), follow=True), "AI is resting")
+        self.assertEqual(NewsItem.objects.count(), 0)
+        self.allow_next_check()
+        self.check()
+        self.assertEqual(Note.objects.count(), 1)

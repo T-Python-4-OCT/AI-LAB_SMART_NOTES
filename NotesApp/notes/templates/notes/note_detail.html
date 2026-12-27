@@ -14,6 +14,13 @@
       <a class="button" href="{% url 'note_edit' note.pk %}">Edit</a>
       <a class="button danger" href="{% url 'note_delete' note.pk %}" data-dialog="delete-dialog">Delete</a>
     </div>
+    {% if note.source_url %}
+    <footer class="source">
+      <a href="{{ note.source_url }}" target="_blank" rel="noopener noreferrer">Read the original article</a>
+      <span>{{ note.source_name }}</span>
+      <span>The AI wrote this note from the article, so check important facts there.</span>
+    </footer>
+    {% endif %}
   </article>
 
   <aside class="margin paper" aria-label="AI help">

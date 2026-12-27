@@ -6,6 +6,7 @@ urlpatterns = [
     path("", views.note_list, name="note_list"),
     path("new/", views.note_create, name="note_create"),
     path("ask/", views.ask_notes, name="ask_notes"),
+    path("news/check/", views.check_news, name="check_news"),
     path("mix/", views.idea_mixer, name="idea_mixer"),
     path("<int:pk>/", views.note_detail, name="note_detail"),
     path("<int:pk>/edit/", views.note_edit, name="note_edit"),

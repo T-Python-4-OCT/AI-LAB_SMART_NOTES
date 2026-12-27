@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 from django.db import models
 
 
@@ -10,5 +12,25 @@ class Note(models.Model):
     summary = models.TextField(blank=True)
     tags = models.JSONField(default=list, blank=True)
 
+    # The article an automatic AI news note was written from
+    source_url = models.URLField(max_length=500, blank=True)
+
+    @property
+    def source_name(self):
+        return urlsplit(self.source_url).hostname or ""
+
     def __str__(self):
         return self.title
+
+
+class NewsItem(models.Model):
+    """A headline we already looked at, so we never handle it twice."""
+
+    link = models.URLField(max_length=500, unique=True)
+    model_name = models.CharField(max_length=200, blank=True)  # empty: not a new model
+
+
+class NewsCheck(models.Model):
+    """One row that remembers when we last looked for news."""
+
+    checked_at = models.DateTimeField()

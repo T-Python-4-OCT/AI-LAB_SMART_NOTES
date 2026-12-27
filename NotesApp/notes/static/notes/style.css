@@ -278,6 +278,12 @@ dialog p { margin: .6rem 0 1.4rem; overflow-wrap: anywhere; }
   @view-transition { navigation: none; }
 }
 
+/* AI news */
+.news-line { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
+.news-line form { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; }
+
 .card-text { flex: 1; display: flex; flex-direction: column; gap: .5rem; padding: .9rem 1.25rem 1.2rem; }
 .card time { font-size: .78rem; }
 .date { font-size: .8rem; color: var(--quiet); margin-top: .35rem; }
+.source { display: grid; gap: .2rem; justify-items: start; margin-top: 2rem; padding: 1rem 1.1rem; border: 1.5px dashed var(--rule); border-radius: 10px; font-size: .85rem; color: var(--quiet); overflow-wrap: anywhere; }
+.source a { font-size: .95rem; font-weight: 500; }
