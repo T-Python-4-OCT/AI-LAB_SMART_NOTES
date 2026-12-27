@@ -1,0 +1,10 @@
+{% extends "notes/base.html" %}{% load i18n %}
+{% block title %}{% translate "About" %}{% endblock %}
+{% block content %}
+<article class="panel narrow">
+<h1>{% translate "About Smart Notes" %}</h1>
+<p>{% translate "Search notes by title or content." %}</p>
+<p>{% translate "Open a note to generate a summary, explore questions or study with five flashcards." %}</p>
+<p>{% translate "Notes are shared. AI requests can send content to configured providers. Check answers against the original." %}</p>
+<a href="{% url 'collection' %}">{% translate "Ask My Notes" %} ←</a></article><p><small>Chart disclosure by <a href="https://github.com/htmlstreamofficial/preline">Preline UI</a> · <a href="/static/notes/licenses.txt">Open source licenses</a></small></p>
+{% endblock %}

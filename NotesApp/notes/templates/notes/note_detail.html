@@ -1,10 +1,24 @@
-{% extends "notes/base.html" %}
-
+{% extends "notes/base.html" %}{% load i18n %}
 {% block title %}{{ note.title }}{% endblock %}
-
 {% block content %}
-<h1>{{ note.title }}</h1>
-<p>{{ note.created_at|date:"j M Y" }}</p>
-
-{{ note.body|linebreaks }}
-{% endblock %}
+<div class="narrow study">
+<section id="note-pane">
+<div class="row"><a href="/">{% translate "All notes" %}</a><div class="flex">{% include "notes/focus.html" with pane="note" %}<a href="{% url 'note_edit' note.pk %}">{% translate "Edit" %}</a>{% include "notes/delete_button.html" %}</div></div>
+<article class="panel paper">
+<time>{{ note.created_at|date:"j M Y" }}</time>
+<h1 dir="auto">{{ note.title }}</h1>
+<div dir="auto">{{ note.body|linebreaks }}</div>
+<div id="tags">{% include "notes/tags.html" %}</div>
+</article>
+<div class="flex actions">
+{% include "notes/action.html" with route="note_summarize" %}
+{% include "notes/action.html" with route="note_tags" %}
+{% include "notes/action.html" with route="flashcards" %}
+</div>
+{% include "notes/results.html" %}</section>
+<div id="splitter" tabindex="0" role="separator" aria-orientation="vertical"
+ aria-label="{{ rtl|yesno:'عرض الملاحظة,Note width' }}" aria-controls="note-pane chat-pane"
+ aria-valuemin="30" aria-valuemax="70" aria-valuenow="50"></div>
+{% url 'note_ask' note.pk as action %}
+{% include "notes/question.html" %}
+</div>{% endblock %}

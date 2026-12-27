@@ -1,0 +1,8 @@
+{% extends "notes/base.html" %}{% load i18n %}
+{% block title %}{% translate "Ask My Notes" %}{% endblock %}
+{% block content %}
+<div class="narrow assistant"><div class="assistant-head"><span class="orb"><svg><use href="#star"/></svg></span><div>
+<h1>{% translate "Ask My Notes" %}</h1>
+<p>{% translate "Ask a question to search your notes and see the sources behind the answer." %}</p></div></div>
+{% url 'collection' as action %}{% include "notes/question.html" %}
+</div>{% endblock %}
