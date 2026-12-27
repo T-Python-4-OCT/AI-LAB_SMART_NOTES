@@ -55,30 +55,32 @@ class TagList(BaseModel):
 
 
 def suggest_tags(note_text):
-    """Ask the AI for tags and return them as a Python list."""
     if settings.AI_PRACTICE_MODE:
         return ["practice", "mode"]
 
+    prompt = f"""Suggest exactly 3 short tags for this note.
+Each tag must be one word and lowercase.
+Return only valid JSON in this format:
+{{"tags": ["python", "coding", "learning"]}}
+
+Do not include explanations or markdown.
+
+<note>
+{note_text}
+</note>"""
+
     try:
-        client = anthropic.Anthropic()
-        response = client.messages.parse(
-            model=settings.AI_MODEL,
-            max_tokens=2000,
-            output_config={"effort": "low"},
-            messages=[{
-                "role": "user",
-                "content": f"Suggest 3 short tags for this note. Each tag must be one word and lowercase:\n\n{note_text}",
-            }],
-            output_format=TagList,
-        )
-    except (anthropic.APIError, ValidationError):
+        answer = ask_ai(prompt)
+        result = TagList.model_validate_json(answer.strip())
+
+        if len(result.tags) != 3:
+            raise AIError("Could not get three tags. Try again.")
+
+        return result.tags
+
+    except ValidationError:
         raise AIError("Could not get tags. Try again.")
-
-    if response.stop_reason != "end_turn":
-        raise AIError("Could not get tags. Try again.")
-
-    return response.parsed_output.tags
-
+    
 SEARCH_SYSTEM = """Answer questions about the user's notes.
 Search the notes first, and use only what they say.
 If the answer is not there, say "The notes do not say."
@@ -130,3 +132,50 @@ def ask_all_notes(question):
         raise AIError("The AI did not finish its answer. Try again.")
 
     return get_text(response)
+
+def split_text(text, chunk_size=3000):
+    chunks = []
+
+    while len(text) > chunk_size:
+        split_at = text.rfind(" ", 0, chunk_size)
+
+        if split_at <= 0:
+            split_at = chunk_size
+
+        chunks.append(text[:split_at].strip())
+        text = text[split_at:].strip()
+
+    if text:
+        chunks.append(text)
+
+    return chunks
+
+def summarize_note(text):
+    chunks = split_text(text)
+
+    if not chunks:
+        raise AIError("The note is empty.")
+
+    if len(chunks) == 1:
+        return ask_ai(
+            f"Summarize this note in 2 short sentences. "
+            f"Use plain text.\n\n{text}"
+        )
+
+    summaries = []
+
+    for chunk in chunks:
+        prompt = (
+            "Summarize this part in one short sentence. "
+            "Keep the important information. Use plain text."
+            f"\n\n{chunk}"
+        )
+        summaries.append(ask_ai(prompt))
+
+    combined = "\n".join(summaries)
+
+    return ask_ai(
+        "Combine these summaries into 2 short sentences. "
+        "Remove repeated information. Use plain text."
+        f"\n\n{combined}"
+    )

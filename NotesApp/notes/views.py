@@ -6,8 +6,7 @@ from .models import Note
 from django.db.models import Q
 from django.views.decorators.http import require_POST
 from django.contrib import messages
-from .ai import AIError, ask_ai, ask_all_notes, suggest_tags
-
+from .ai import AIError, ask_ai, ask_all_notes, suggest_tags, summarize_note
 def note_list(request):
     query = request.GET.get("q", "").strip()
 
@@ -63,10 +62,9 @@ def note_edit(request, pk):
 @require_POST
 def note_summarize(request, pk):
     note = get_object_or_404(Note, pk=pk)
-    prompt = f"Summarize this note in 2 short sentences. Use plain text.\n\n{note.body}"
 
     try:
-        note.summary = ask_ai(prompt)
+        note.summary = summarize_note(note.body)
         note.save()
     except AIError as error:
         messages.error(request, str(error))
