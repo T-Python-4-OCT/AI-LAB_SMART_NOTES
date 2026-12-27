@@ -1,13 +1,27 @@
 {% extends "notes/base.html" %}
 
-{% block title %}New note{% endblock %}
+{% block title %}{% if note %}{{ t.edit_note }}{% else %}{{ t.new_note }}{% endif %}{% endblock %}
 
 {% block content %}
-<h1>New note</h1>
+<div class="narrow">
+  <h1>{% if note %}{{ t.edit_note }}{% else %}{{ t.new_note }}{% endif %}</h1>
 
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Save</button>
-</form>
+  <form method="post">
+    {% csrf_token %}
+    <div class="field">
+      <label for="id_title">{{ t.title }}</label>
+      {{ form.title }}
+      {{ form.title.errors }}
+    </div>
+    <div class="field">
+      <label for="id_body">{{ t.body }}</label>
+      {{ form.body }}
+      {{ form.body.errors }}
+    </div>
+    <div class="actions">
+      <button type="submit">{{ t.save }}</button>
+      <a class="button light" href="{% if note %}{% url 'note_detail' note.pk %}{% else %}{% url 'note_list' %}{% endif %}">{{ t.cancel }}</a>
+    </div>
+  </form>
+</div>
 {% endblock %}
