@@ -1,25 +1,216 @@
+
+{% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
+
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Smart Notes{% endblock %}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #222; }
-    a { color: #0b5cad; }
-    input[type=text], textarea { width: 100%; box-sizing: border-box; padding: 0.5rem; font: inherit; }
-    button { padding: 0.5rem 1rem; font: inherit; cursor: pointer; }
-    .box { background: #eef5fc; border-radius: 8px; padding: 0.75rem 1rem; margin: 1rem 0; }
-    .message { background: #fdecea; border-radius: 8px; padding: 0.75rem 1rem; }
-  </style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+
+    <title>{% block title %}Smart Notes{% endblock %} | Abdullah project</title>
+
+    <link rel="stylesheet" href="{% static 'notes/style.css' %}">
+    <script src="{% static 'notes/app.js' %}" defer></script>
 </head>
-<body>
-  <p><a href="{% url 'note_list' %}">All notes</a> | <a href="{% url 'note_create' %}">New note</a></p>
 
-  {% for message in messages %}
-    <p class="message">{{ message }}</p>
-  {% endfor %}
+<body data-page="{{ request.resolver_match.url_name|default:'note_list' }}">
 
-  {% block content %}{% endblock %}
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <div class="ambient" aria-hidden="true">
+        <i></i>
+        <i></i>
+        <i></i>
+    </div>
+
+    <div class="app-shell">
+
+        <aside class="sidebar" id="sidebar">
+
+            <a class="brand" href="{% url 'note_list' %}">
+                <span class="brand-mark" aria-hidden="true">
+                    <span>A<span class="brand-dot">.</span></span>
+                </span>
+
+                <span class="brand-type">
+                    <strong>Abdullah<span class="brand-period">.</span></strong>
+                    <small>project / Smart Notes</small>
+                </span>
+            </a>
+
+            <nav class="nav" aria-label="Main navigation">
+
+                <a class="nav-link"
+                   href="{% url 'note_list' %}"
+                   {% if request.resolver_match.url_name == 'note_list' %}
+                   aria-current="page"
+                   {% endif %}>
+
+                    <span class="nav-icon icon-notes"></span>
+                    <span>All notes</span>
+                </a>
+
+                <a class="nav-link"
+                   href="{% url 'note_create' %}"
+                   {% if request.resolver_match.url_name == 'note_create' %}
+                   aria-current="page"
+                   {% endif %}>
+
+                    <span class="nav-icon icon-add"></span>
+                    <span>New note</span>
+                </a>
+
+                <a class="nav-link nav-ai"
+                   href="{% url 'ask_notes' %}"
+                   {% if request.resolver_match.url_name == 'ask_notes' %}
+                   aria-current="page"
+                   {% endif %}>
+
+                    <span class="nav-icon icon-spark">✳</span>
+                    <span>Ask my notes</span>
+                    <span class="ai-indicator"></span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <button class="theme-toggle"
+                        id="theme-toggle"
+                        type="button"
+                        aria-label="Switch to light theme">
+
+                    <span class="theme-symbol">☼</span>
+                    <span class="theme-copy">Light mode</span>
+                    <span class="theme-switch"></span>
+                </button>
+
+                <div class="profile">
+                    <span class="avatar">A</span>
+
+                    <span>
+                        <strong>Abdullah</strong>
+                        <small>Smart Notes</small>
+                    </span>
+                </div>
+
+            </div>
+
+        </aside>
+
+        <button type="button"
+                class="nav-backdrop"
+                id="nav-backdrop"
+                aria-label="Close navigation"
+                hidden>
+        </button>
+
+        <div class="workspace">
+
+            <header class="topbar">
+
+                <div class="topbar-left">
+
+                    <button type="button"
+                            class="icon-button mobile-menu"
+                            id="mobile-menu"
+                            aria-controls="sidebar"
+                            aria-expanded="false"
+                            aria-label="Open navigation">
+
+                        <span class="menu-bars"></span>
+                    </button>
+
+                    <a class="breadcrumb-home" href="{% url 'note_list' %}">
+                        Workspace
+                    </a>
+
+                    <span class="crumb-divider">/</span>
+
+                    <span class="breadcrumb-current">
+
+                        {% if request.resolver_match.url_name == 'note_create' %}
+                            New note
+                        {% elif request.resolver_match.url_name == 'ask_notes' %}
+                            Ask my notes
+                        {% elif request.resolver_match.url_name == 'note_edit' %}
+                            Edit note
+                        {% elif request.resolver_match.url_name == 'note_delete' %}
+                            Delete note
+                        {% elif request.resolver_match.url_name == 'note_list' %}
+                            All notes
+                        {% else %}
+                            Note
+                        {% endif %}
+
+                    </span>
+                </div>
+
+                <div class="topbar-actions">
+
+                    <a class="quick-search"
+                       href="{% url 'note_list' %}#notes-search">
+
+                        <span class="search-icon"></span>
+                        <span class="quick-search-label">Search notes</span>
+                        <kbd>/</kbd>
+                    </a>
+
+                    <a class="button topbar-new"
+                       href="{% url 'note_create' %}">
+
+                        <span>+</span> New note
+                    </a>
+
+                </div>
+
+            </header>
+
+            <main class="main-content" id="main-content" tabindex="-1">
+
+                {% if messages %}
+
+                    <div class="message-stack" aria-live="polite">
+
+                        {% for message in messages %}
+
+                            <div class="message {{ message.tags }}" role="alert">
+
+                                <span>{{ message }}</span>
+
+                                <button type="button"
+                                        class="dismiss-message"
+                                        aria-label="Dismiss message">×</button>
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% endif %}
+
+                <div class="page-content">
+                    {% block content %}{% endblock %}
+                </div>
+
+            </main>
+
+        </div>
+
+    </div>
+
+    <div class="ai-progress" id="ai-progress" role="status" aria-live="polite" hidden>
+
+        <span class="progress-orbit"></span>
+
+        <span>
+            <strong>Working on your request</strong>
+            <small>This may take a few seconds.</small>
+        </span>
+
+    </div>
+
 </body>
 </html>

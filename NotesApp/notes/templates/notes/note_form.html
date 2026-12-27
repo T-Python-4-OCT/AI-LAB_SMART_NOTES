@@ -1,9 +1,9 @@
 {% extends "notes/base.html" %}
 
-{% block title %}New note{% endblock %}
+{% block title %}{% if note %}Edit note{% else %}New note{% endif %}{% endblock %}
 
 {% block content %}
-<h1>New note</h1>
+<h1>{% if note %}Edit note{% else %}New note{% endif %}</h1>
 
 <form method="post">
   {% csrf_token %}
