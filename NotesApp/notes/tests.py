@@ -82,12 +82,32 @@ class AIPageTests(TestCase):
         self.assertIn("Sara designs it.", call.call_args.args[0])
         self.assertEqual(response.context["sources"], [self.other])
 
+    def test_idea_can_be_mixed_and_saved(self):
+        reply = ai.IdeaReply(title="List the team", connection="C", idea="I", first_step="F")
+        with patch("notes.ai._call_gemini", return_value=reply):
+            response = self.client.post(
+                reverse("idea_mixer"), {"first": self.note.pk, "second": self.other.pk}
+            )
+        self.assertContains(response, "List the team")
+        saved = {"title": response.context["save_title"], "body": response.context["save_body"]}
+        self.client.post(reverse("note_create"), saved)
+        self.assertTrue(Note.objects.filter(title="List the team").exists())
+
+    def test_idea_mixer_needs_two_different_notes(self):
+        with patch("notes.ai._call_gemini") as call:
+            response = self.client.post(
+                reverse("idea_mixer"), {"first": self.note.pk, "second": self.note.pk}
+            )
+        self.assertContains(response, "Choose two different notes.")
+        call.assert_not_called()
+
     def test_every_ai_page_shows_a_friendly_error(self):
         pages = [
             (reverse("note_summarize", args=[self.note.pk]), {}),
             (reverse("note_tags", args=[self.note.pk]), {}),
             (reverse("note_ask", args=[self.note.pk]), {"question": "Why?"}),
             (reverse("ask_notes"), {"question": "Why?"}),
+            (reverse("idea_mixer"), {"first": self.note.pk, "second": self.other.pk}),
         ]
         for url, data in pages:
             with self.subTest(url=url), patch("notes.ai._call_gemini", side_effect=ai.AIError("AI is resting")):

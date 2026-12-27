@@ -17,6 +17,7 @@
     <nav class="nav" aria-label="Main">
       <a href="{% url 'note_list' %}" {% if page == 'note_list' %}aria-current="page"{% endif %}>Notes</a>
       <a href="{% url 'ask_notes' %}" {% if page == 'ask_notes' %}aria-current="page"{% endif %}>Ask my notes</a>
+      <a href="{% url 'idea_mixer' %}" {% if page == 'idea_mixer' %}aria-current="page"{% endif %}>Idea mixer</a>
     </nav>
     {% if page != 'note_create' %}<a class="button on-band" href="{% url 'note_create' %}">New note</a>{% endif %}
   </header>

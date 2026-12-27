@@ -4,7 +4,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from . import ai
-from .forms import NoteForm, QuestionForm
+from .forms import IdeaMixForm, NoteForm, QuestionForm
 from .models import Note
 
 
@@ -108,3 +108,30 @@ def ask_notes(request):
         else:
             messages.info(request, "Write a note first, then ask about it.")
     return render(request, "notes/ask_notes.html", {"form": form, "answer": answer, "sources": sources})
+
+
+def idea_mixer(request):
+    """Two notes go in, one new idea comes out."""
+    context = {"enough_notes": Note.objects.count() >= 2}
+    if request.method == "POST":
+        form = IdeaMixForm(request.POST)
+        if form.is_valid():
+            first, second = form.cleaned_data["first"], form.cleaned_data["second"]
+            try:
+                idea = ai.mix_ideas(first, second)
+            except ai.AIError as error:
+                messages.error(request, str(error))
+            else:
+                context["idea"] = idea
+                # The "Save as a note" button sends these to the normal New note page.
+                context["save_title"] = idea.title[:200]
+                context["save_body"] = (
+                    f"{idea.connection}\n\n{idea.idea}\n\n→ {idea.first_step}\n\n"
+                    f"💡 {first.title} + {second.title}"
+                )
+    else:
+        # Start with a random pair, so opening the page is already a surprise.
+        pair = list(Note.objects.order_by("?")[:2])
+        form = IdeaMixForm(initial=dict(zip(["first", "second"], pair)))
+    context["form"] = form
+    return render(request, "notes/idea_mixer.html", context)

@@ -38,6 +38,13 @@ class NotesReply(BaseModel):
     source_note_ids: list[int]
 
 
+class IdeaReply(BaseModel):
+    title: str
+    connection: str
+    idea: str
+    first_step: str
+
+
 def _call_gemini(prompt, reply_type=None):
     """Send one prompt. Return text, or a reply_type object if one is given."""
     if not settings.GEMINI_API_KEY:
@@ -137,3 +144,15 @@ def ask_all_notes(notes, question):
     # Looking the ids up in our own notes ignores any id the AI made up.
     sources = [note for note in notes if note.pk in reply.source_note_ids]
     return reply.answer, sources
+
+
+def mix_ideas(first, second):
+    return _call_gemini(
+        f"{_note_text(first)}\n\n{_note_text(second)}\n\n"
+        "Find a real but surprising connection between these two notes, then invent one new "
+        "project or idea that needs both of them. Build on specific details from each note. "
+        "It must be small enough for one student to try this week.\n"
+        "title: a catchy name, at most eight words. connection: one or two sentences. "
+        "idea: two to four sentences. first_step: one thing to do today in under 20 minutes.",
+        IdeaReply,
+    )
