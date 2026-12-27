@@ -1,8 +1,9 @@
+from django.contrib import messages
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .ai import ask_ai
+from .ai import AIError, ask_ai
 from .forms import NoteForm
 from .models import Note
 
@@ -61,6 +62,10 @@ def note_delete(request, pk):
 def note_summarize(request, pk):
     note = get_object_or_404(Note, pk=pk)
     prompt = f"Summarize this note in 2 sentences.\n\nTitle: {note.title}\n\n{note.body}"
-    note.summary = ask_ai(prompt)
-    note.save()
+    try:
+        note.summary = ask_ai(prompt)
+    except AIError as error:
+        messages.error(request, str(error))
+    else:
+        note.save()
     return redirect("note_detail", pk=note.pk)

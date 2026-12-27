@@ -1,6 +1,9 @@
+from unittest.mock import patch
+
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from .ai import AIError
 from .models import Note
 
 
@@ -71,3 +74,14 @@ class NoteTests(TestCase):
         self.note.refresh_from_db()
         self.assertEqual(self.note.summary, "Practice mode: the AI answer will appear here.")
         self.assertContains(response, self.note.summary)
+
+    @patch("notes.views.ask_ai", side_effect=AIError("The AI service has a problem. Try again later."))
+    def test_summarize_error_shows_message_and_keeps_old_summary(self, mock_ask_ai):
+        self.note.summary = "Old summary"
+        self.note.save()
+        response = self.client.post(reverse("note_summarize", args=[self.note.pk]), follow=True)
+        mock_ask_ai.assert_called_once()
+        self.assertRedirects(response, reverse("note_detail", args=[self.note.pk]))
+        self.assertContains(response, "The AI service has a problem. Try again later.")
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.summary, "Old summary")
