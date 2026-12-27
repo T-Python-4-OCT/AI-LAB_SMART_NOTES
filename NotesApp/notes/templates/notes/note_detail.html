@@ -9,5 +9,15 @@
 <a href="{% url 'note_edit' note.pk %}">Edit</a> |
 <a href="{% url 'note_delete' note.pk %}">Delete</a>
 
+<form method="post" action="{% url 'note_summarize' note.pk %}">
+  {% csrf_token %}
+  <button type="submit">Summarize</button>
+</form>
+
+{% if note.summary %}
+<h2>Summary</h2>
+{{ note.summary|linebreaks }}
+{% endif %}
+
 {{ note.body|linebreaks }}
 {% endblock %}

@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.test import Client, TestCase
 from django.urls import reverse
 from .models import Note
@@ -79,3 +81,20 @@ class NoteTests(TestCase):
 
         self.assertRedirects(response, reverse("note_list"))
         self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
+
+    def test_can_summarize_a_note_in_practice_mode(self):
+        summarize_url = reverse("note_summarize", args=[self.note.pk])
+        with patch.dict("os.environ", {"AI_PRACTICE_MODE": "on"}):
+            with patch("notes.ai.genai.Client") as gemini_client:
+                response = self.client.post(summarize_url)
+
+        gemini_client.assert_not_called()
+        self.assertRedirects(
+            response,
+            reverse("note_detail", args=[self.note.pk])
+        )
+        self.note.refresh_from_db()
+        self.assertEqual(
+            self.note.summary,
+            "Practice mode is on. No Gemini API call was made."
+        )
