@@ -1,13 +1,40 @@
 {% extends "notes/base.html" %}
-
 {% block content %}
-<h1>Smart Notes</h1>
-
-<ul>
+<section class="hero">
+  {% include "notes/_landscape.html" %}
+  <h1>My notes</h1>
+  <form method="get" class="search" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" aria-label="Search notes" name="q" value="{{ query }}" placeholder="Search by title or content…" dir="auto">
+    <button>Search</button>
+  </form>
+</section>
+<div class="row heading">
+  <h2>{% if query %}Search results{% else %}All notes{% endif %} <span class="count">{{ notes|length }}</span></h2>
+  {% if query %}<a href="{% url 'note_list' %}">Clear search</a>{% else %}<span class="muted">Newest first</span>{% endif %}
+</div>
+<section class="grid" aria-label="Notes">
   {% for note in notes %}
-    <li><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></li>
+    <a class="card" href="{% url 'note_detail' note.pk %}">
+      <div class="row">
+        <svg class="paper" viewBox="0 0 36 36" aria-hidden="true">
+          <rect x="6" y="5" width="23" height="27" rx="4" transform="rotate(-10 18 18)" fill="currentColor" opacity=".2" stroke="none"/>
+          <path d="M12 3h11l8 8v17q0 3-3 3H12q-3 0-3-3V6q0-3 3-3Z" fill="white" fill-opacity=".75"/>
+          <path d="M23 3v6q0 2 2 2h6M14 16h12m-12 5h12m-12 5h7"/>
+        </svg>
+        <time>{{ note.created_at|date:"j M Y" }}</time>
+      </div>
+      <h3 dir="auto">{{ note.title }}</h3>
+      <p dir="auto">{{ note.body|truncatechars:210 }}</p>
+      <div class="row foot">
+        {% with words=note.body|wordcount %}{{ words }} word{{ words|pluralize }}{% endwith %}
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+      </div>
+    </a>
   {% empty %}
-    <li>No notes found.</li>
+    <div class="empty"><h2>No notes found.</h2>
+      {% if query %}Try a different word or clear the search.{% else %}<a href="{% url 'note_create' %}">Create your first note</a>{% endif %}
+    </div>
   {% endfor %}
-</ul>
+</section>
 {% endblock %}
