@@ -1,0 +1,22 @@
+{% extends "notes/base.html" %}
+
+{% block title %}Ask my notes{% endblock %}
+
+{% block content %}
+<div class="page-narrow">
+  <h1 class="page-title">Ask my notes</h1>
+
+  <section class="panel ai-panel" aria-label="AI help">
+    <form class="ask-form" method="post" action="{% url 'ask_notes' %}">
+      {% csrf_token %}
+      <input type="text" name="question" value="{{ question }}" maxlength="300" required aria-label="Question" dir="auto">
+      <button class="button" type="submit">Ask</button>
+    </form>
+
+    {% if answer %}
+    <h2 dir="auto">{{ question }}</h2>
+    <div class="ai-box" dir="auto">{{ answer|linebreaks }}</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

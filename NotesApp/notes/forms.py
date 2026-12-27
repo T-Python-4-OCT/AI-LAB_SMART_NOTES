@@ -7,3 +7,7 @@ class NoteForm(forms.ModelForm):
     class Meta:
         model = Note
         fields = ["title", "body"]
+        widgets = {
+            "title": forms.TextInput(attrs={"dir": "auto"}),
+            "body": forms.Textarea(attrs={"dir": "auto"}),
+        }

@@ -1,25 +1,40 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Smart Notes{% endblock %}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #222; }
-    a { color: #0b5cad; }
-    input[type=text], textarea { width: 100%; box-sizing: border-box; padding: 0.5rem; font: inherit; }
-    button { padding: 0.5rem 1rem; font: inherit; cursor: pointer; }
-    .box { background: #eef5fc; border-radius: 8px; padding: 0.75rem 1rem; margin: 1rem 0; }
-    .message { background: #fdecea; border-radius: 8px; padding: 0.75rem 1rem; }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600&display=swap">
+  <link rel="stylesheet" href="{% static 'notes/style.css' %}">
 </head>
 <body>
-  <p><a href="{% url 'note_list' %}">All notes</a> | <a href="{% url 'note_create' %}">New note</a></p>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="{% url 'note_list' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="5" y="3" width="15" height="18" rx="2"/>
+          <path d="M9 3v18M3 8h4M3 12h4M3 16h4M13 8h3M13 12h3"/>
+        </svg>
+        Smart Notes
+      </a>
+      {% with current=request.resolver_match.url_name %}
+      <nav class="site-nav" aria-label="Main">
+        <a class="nav-link" href="{% url 'note_list' %}"{% if current == "note_list" %} aria-current="page"{% endif %}>All notes</a>
+        <a class="nav-link" href="{% url 'ask_notes' %}"{% if current == "ask_notes" %} aria-current="page"{% endif %}>Ask my notes</a>
+        <a class="button" href="{% url 'note_create' %}"{% if current == "note_create" %} aria-current="page"{% endif %}>New note</a>
+      </nav>
+      {% endwith %}
+    </div>
+  </header>
 
-  {% for message in messages %}
-    <p class="message">{{ message }}</p>
-  {% endfor %}
+  <main class="page">
+    {% for message in messages %}
+      <p class="message {{ message.tags }}" role="alert" dir="auto">{{ message }}</p>
+    {% endfor %}
 
-  {% block content %}{% endblock %}
+    {% block content %}{% endblock %}
+  </main>
 </body>
 </html>
