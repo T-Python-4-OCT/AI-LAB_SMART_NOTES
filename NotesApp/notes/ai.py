@@ -1,3 +1,6 @@
+import json
+import os
+
 import anthropic
 from anthropic import beta_tool
 from django.conf import settings
@@ -79,6 +82,24 @@ def suggest_tags(note_text):
     if settings.AI_PRACTICE_MODE:
         return ["practice", "mode"]
 
+    base_url = os.getenv("ANTHROPIC_BASE_URL", "").lower().rstrip("/")
+    if base_url in {"http://localhost:11434", "http://127.0.0.1:11434"}:
+        prompt = f"""Suggest exactly 3 short, lowercase, one-word tags for this note.
+Return only valid JSON with this shape, and no markdown:
+{{"tags": ["tag1", "tag2", "tag3"]}}
+
+<note>
+{note_text}
+</note>"""
+        answer = ask_ai(prompt)
+        answer = answer.strip()
+        if answer.startswith("```"):
+            answer = answer.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+        try:
+            return TagList.model_validate_json(answer).tags
+        except ValidationError:
+            raise AIError("Could not get tags. Try again.")
+
     try:
         client = anthropic.Anthropic()
         response = client.messages.parse(
@@ -94,7 +115,7 @@ def suggest_tags(note_text):
     except (anthropic.APIError, ValidationError):
         raise AIError("Could not get tags. Try again.")
 
-    if response.stop_reason != "end_turn":
+    if response.stop_reason != "end_turn" or response.parsed_output is None:
         raise AIError("Could not get tags. Try again.")
 
     return response.parsed_output.tags

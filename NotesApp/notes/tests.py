@@ -4,7 +4,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 
-from .ai import AIError
+from .ai import AIError, suggest_tags
 from .models import Note
 
 
@@ -39,6 +39,7 @@ class NoteTests(TestCase):
     def test_detail_page_shows_the_body(self):
         response = self.client.get(reverse("note_detail", args=[self.note.pk]))
         self.assertContains(response, "A list keeps items in order.")
+        self.assertContains(response, "return confirm(")
 
     def test_can_create_a_note(self):
         self.client.post(reverse("note_create"), {"title": "Django", "body": "A web framework."})
@@ -142,6 +143,22 @@ class NoteTests(TestCase):
         self.assertEqual(self.note.tags, "practice, mode")
         detail = self.client.get(reverse("note_detail", args=[self.note.pk]))
         self.assertContains(detail, "practice, mode")
+
+    @override_settings(AI_PRACTICE_MODE=False)
+    @patch.dict("os.environ", {"ANTHROPIC_BASE_URL": "http://localhost:11434"})
+    @patch("notes.ai.ask_ai", return_value='{"tags": ["python", "django", "urls"]}')
+    def test_local_model_tags_are_parsed_from_json(self, ask_ai):
+        tags = suggest_tags(self.note.body)
+
+        self.assertEqual(tags, ["python", "django", "urls"])
+        ask_ai.assert_called_once()
+
+    @override_settings(AI_PRACTICE_MODE=False)
+    @patch.dict("os.environ", {"ANTHROPIC_BASE_URL": "http://localhost:11434"})
+    @patch("notes.ai.ask_ai", return_value="not valid JSON")
+    def test_local_model_bad_tag_json_shows_ai_error(self, ask_ai):
+        with self.assertRaises(AIError):
+            suggest_tags(self.note.body)
 
     def test_suggest_tags_rejects_get(self):
         response = self.client.get(reverse("note_tags", args=[self.note.pk]))
