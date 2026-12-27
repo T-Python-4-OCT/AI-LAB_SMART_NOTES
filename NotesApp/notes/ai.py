@@ -1,11 +1,13 @@
 import os
-from django.db.models import Q
-from .models import Note
+
 import httpx2
-from pydantic import BaseModel, Field, ValidationError
+from django.db.models import Q
 from dotenv import load_dotenv
 from google import genai
 from google.genai import errors, types
+from pydantic import BaseModel, Field, ValidationError
+
+from .models import Note
 
 load_dotenv()
 
@@ -65,6 +67,16 @@ def ask_ai(prompt: str, config=None) -> str:
             "and try again."
         ) from None
 
+    usage = response.usage_metadata
+
+    if usage:
+        print(
+            "Tokens in:", usage.prompt_token_count,
+            "out:", usage.candidates_token_count,
+            "thinking:", usage.thoughts_token_count,
+            "total:", usage.total_token_count
+        )
+
     if not response.candidates:
         raise AIError("The AI could not provide a summary. Please try again.")
 
@@ -117,6 +129,7 @@ def suggest_tags(note_text):
 
     except ValidationError:
         raise AIError("Could not get tags. Try again.") from None
+
 
 def search_notes(word: str) -> str:
     """Search notes by a word in their title or body."""

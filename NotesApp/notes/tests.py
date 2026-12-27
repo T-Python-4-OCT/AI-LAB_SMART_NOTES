@@ -198,3 +198,28 @@ class NoteTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Sara")
         ask.assert_called_once_with(question)
+
+@patch.dict("os.environ", {"AI_PRACTICE_MODE": "on"})
+class AIFeatureTests(TestCase):
+
+    def setUp(self):
+        self.note = Note.objects.create(
+            title="Python lists",
+            body="A list keeps items in order."
+        )
+
+    def test_summarize_saves_the_answer(self):
+        self.client.post(
+            reverse("note_summarize", args=[self.note.pk])
+        )
+
+        self.note.refresh_from_db()
+        self.assertIn("Practice mode", self.note.summary)
+
+    def test_ask_all_notes_shows_the_answer(self):
+        response = self.client.post(
+            reverse("ask_notes"),
+            {"question": "What is a list?"}
+        )
+
+        self.assertContains(response, "Practice mode")
