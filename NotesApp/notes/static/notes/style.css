@@ -179,11 +179,17 @@ form.card > p:first-of-type { margin-top: 0; }
 .answer + .muted { margin-top: 0.75rem; }
 
 /* Error messages stay on the screen, also when the page jumps to a tool */
-.messages { position: fixed; inset: auto 1rem 1.25rem; z-index: 10; display: grid; gap: 0.5rem; justify-items: center; }
+.messages { position: fixed; inset: auto 1rem 1.25rem; z-index: 10; pointer-events: none; display: grid; gap: 0.5rem; justify-items: center; }
 .message {
   margin: 0; max-width: 560px; padding: 0.8rem 1.25rem; border-radius: 10px; font-weight: 600;
   background: var(--danger); color: var(--on-danger); box-shadow: 0 8px 28px rgb(0 0 0 / 30%);
 }
+
+/* Soft movement: between pages, and when an AI answer arrives */
+@view-transition { navigation: auto; }
+::view-transition-group(root) { animation-duration: 0.2s; }
+.answer, .message { animation: arrive 0.35s ease-out; }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
 
 @media (min-width: 900px) {
   .note-layout { grid-template-columns: minmax(0, 1fr) 360px; }
@@ -194,6 +200,8 @@ form.card > p:first-of-type { margin-top: 0; }
   .theme { margin-inline-start: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
   * { transition: none !important; }
+  .answer, .message { animation: none; }
   .button.loading::before { animation-duration: 3s; }
 }

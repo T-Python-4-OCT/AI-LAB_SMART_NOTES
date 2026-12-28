@@ -28,13 +28,11 @@
 
   <main class="wrap {% block main_class %}{% endblock %}">{% block content %}{% endblock %}</main>
 
-  {% if messages %}
-    <div class="messages" role="alert">
-      {% for message in messages %}
-        <p class="message">{{ message }}</p>
-      {% endfor %}
-    </div>
-  {% endif %}
+  <div class="messages" id="messages" role="alert">
+    {% for message in messages %}
+      <p class="message">{{ message }}</p>
+    {% endfor %}
+  </div>
 
   <script src="{% static 'notes/app.js' %}"></script>
 </body>
