@@ -1,13 +1,18 @@
 {% extends "notes/base.html" %}
 
-{% block title %}New note{% endblock %}
+{% block title %}{% if form.instance.pk %}Edit note{% else %}New note{% endif %}{% endblock %}
 
 {% block content %}
-<h1>New note</h1>
+<div class="page-head">
+  <h1>{% if form.instance.pk %}Edit note{% else %}New note{% endif %}</h1>
+</div>
 
-<form method="post">
+<form method="post" class="card">
   {% csrf_token %}
   {{ form.as_p }}
-  <button type="submit">Save</button>
+  <div class="row">
+    <button type="submit">Save</button>
+    <a class="btn btn-secondary" href="{% if form.instance.pk %}{% url 'note_detail' form.instance.pk %}{% else %}{% url 'note_list' %}{% endif %}">Cancel</a>
+  </div>
 </form>
 {% endblock %}

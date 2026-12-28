@@ -1,0 +1,24 @@
+{% extends "notes/base.html" %}
+
+{% block title %}Ask my notes{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Ask my notes</h1>
+    <p class="muted">The AI searches all your notes and answers from them. For example: "Who will design the home page?"</p>
+  </div>
+</div>
+
+<div class="card">
+  <form method="post" class="row ai-form">
+    {% csrf_token %}
+    <input type="text" name="question" value="{{ question }}" maxlength="300" required placeholder="Your question" aria-label="Your question">
+    <button type="submit">Ask</button>
+  </form>
+
+  {% if answer %}
+    <div class="ai-box"><span class="label" dir="auto">{{ question }}</span><div dir="auto">{{ answer|linebreaks }}</div></div>
+  {% endif %}
+</div>
+{% endblock %}

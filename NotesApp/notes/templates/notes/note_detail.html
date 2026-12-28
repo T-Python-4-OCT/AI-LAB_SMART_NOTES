@@ -3,8 +3,84 @@
 {% block title %}{{ note.title }}{% endblock %}
 
 {% block content %}
-<h1>{{ note.title }}</h1>
-<p>{{ note.created_at|date:"j M Y" }}</p>
+<p class="small"><a href="{% url 'note_list' %}">← All notes</a></p>
 
-{{ note.body|linebreaks }}
+<div class="page-head">
+  <div>
+    <h1 dir="auto">{{ note.title }}</h1>
+    <span class="muted small">{{ note.created_at|date:"j M Y" }}</span>
+    {% if note.tags %}
+      <div class="tags">{% for tag in note.tag_list %}<span class="tag">{{ tag }}</span>{% endfor %}</div>
+    {% endif %}
+  </div>
+  <div class="row">
+    <a class="btn btn-secondary" href="{% url 'note_edit' note.pk %}">Edit</a>
+    <a class="btn btn-danger-ghost" href="{% url 'note_delete' note.pk %}">Delete</a>
+  </div>
+</div>
+
+<article class="card note-body" dir="auto">
+  {{ note.body|linebreaks }}
+</article>
+
+<div class="ai-head">
+  <h2 style="margin: 0;">AI tools</h2>
+  <span class="ai-badge">AI</span>
+</div>
+
+<div class="tools">
+  <section class="card tool">
+    <h2>Summary</h2>
+    <p>A short summary, saved with the note.</p>
+    {% if note.summary %}
+      <div class="ai-box"><span class="label">AI summary:</span><div dir="auto">{{ note.summary }}</div></div>
+    {% endif %}
+    <form method="post" action="{% url 'note_summarize' note.pk %}" class="ai-form" style="margin-top: 0.85rem;">
+      {% csrf_token %}
+      <button type="submit">{% if note.summary %}Summarize again{% else %}Summarize{% endif %}</button>
+    </form>
+  </section>
+
+  <section class="card tool">
+    <h2>Tags</h2>
+    <p>Tags the AI suggests. You can change them on the Edit page.</p>
+    {% if note.tags %}
+      <div class="tags">{% for tag in note.tag_list %}<span class="tag">{{ tag }}</span>{% endfor %}</div>
+    {% endif %}
+    <form method="post" action="{% url 'note_tags' note.pk %}" class="ai-form" style="margin-top: 0.85rem;">
+      {% csrf_token %}
+      <button type="submit">Suggest tags</button>
+    </form>
+  </section>
+
+  <section class="card tool">
+    <h2>Ask about this note</h2>
+    <p>The AI answers only from this note.</p>
+    <form method="post" action="{% url 'note_ask' note.pk %}" class="row ai-form">
+      {% csrf_token %}
+      <input type="text" name="question" value="{{ question }}" maxlength="300" required placeholder="Your question" aria-label="Your question">
+      <button type="submit">Ask</button>
+    </form>
+    {% if answer %}
+      <div class="ai-box"><span class="label" dir="auto">{{ question }}</span><div dir="auto">{{ answer|linebreaks }}</div></div>
+    {% endif %}
+  </section>
+
+  <section class="card tool">
+    <h2>Translate this note</h2>
+    <p>Pick a language. The translation is shown, not saved.</p>
+    <form method="post" action="{% url 'note_translate' note.pk %}" class="row ai-form">
+      {% csrf_token %}
+      <select name="language" aria-label="Language">
+        {% for item in languages %}
+          <option value="{{ item }}"{% if item == language %} selected{% endif %}>{{ item }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Translate</button>
+    </form>
+    {% if translation %}
+      <div class="ai-box"><span class="label">Translation ({{ language }})</span><div dir="auto">{{ translation|linebreaks }}</div></div>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}
