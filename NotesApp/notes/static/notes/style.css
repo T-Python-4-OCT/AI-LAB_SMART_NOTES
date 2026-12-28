@@ -76,6 +76,7 @@ label { font-weight: 600; }
 }
 .muted { color: var(--muted); font-size: 0.92rem; margin: 0; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.actions form { margin: 0; }
 .row { display: flex; gap: 0.6rem; }
 .row input { flex: 1; min-width: 0; }
 
@@ -97,6 +98,8 @@ label { font-weight: 600; }
 .note-card strong { font-size: 1.1rem; line-height: 1.35; }
 .note-card p { margin: 0; color: var(--muted); }
 .note-card .muted { margin-top: auto; }
+.note-card.pinned { border: 2px solid var(--brand); }
+.pin { color: var(--brand-dark); font-size: 0.88rem; font-weight: 600; }
 .empty { text-align: center; padding: 3rem 1.5rem; margin-top: 1.25rem; }
 .empty p { margin: 0 0 1rem; }
 

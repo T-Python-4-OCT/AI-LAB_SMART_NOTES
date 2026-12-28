@@ -9,6 +9,10 @@
       <h1 dir="auto">{{ note.title }}</h1>
       <p class="muted">{{ note.created_at|date:"j M Y" }}</p>
       <div class="actions">
+        <form method="post" action="{% url 'note_pin' note.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="button light">{% if note.is_pinned %}Unpin{% else %}Pin{% endif %}</button>
+        </form>
         <a class="button light" href="{% url 'note_edit' note.pk %}">Edit</a>
         <a class="button light delete" href="{% url 'note_delete' note.pk %}">Delete</a>
       </div>

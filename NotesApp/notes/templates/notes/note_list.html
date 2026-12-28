@@ -16,7 +16,8 @@
   <ul class="notes">
     {% for note in notes %}
       <li>
-        <a class="note-card" href="{% url 'note_detail' note.pk %}">
+        <a class="note-card{% if note.is_pinned %} pinned{% endif %}" href="{% url 'note_detail' note.pk %}">
+          {% if note.is_pinned %}<span class="pin">📌 Pinned</span>{% endif %}
           <strong dir="auto">{{ note.title }}</strong>
           <p dir="auto">{{ note.body|truncatechars:130 }}</p>
           {% if note.tags %}

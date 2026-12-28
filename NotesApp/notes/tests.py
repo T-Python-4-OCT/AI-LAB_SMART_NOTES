@@ -60,6 +60,18 @@ class NoteTests(TestCase):
         self.assertRedirects(response, reverse("note_list"))
         self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
 
+    def test_pinned_note_comes_first(self):
+        Note.objects.create(title="Newer note", body="Text")
+        url = reverse("note_pin", args=[self.note.pk])
+
+        self.client.post(url)
+        notes = self.client.get(reverse("note_list")).context["notes"]
+        self.assertEqual(notes[0], self.note)
+
+        self.client.post(url)
+        self.note.refresh_from_db()
+        self.assertFalse(self.note.is_pinned)
+
 
 @override_settings(AI_PRACTICE_MODE=True)
 class AIFeatureTests(TestCase):

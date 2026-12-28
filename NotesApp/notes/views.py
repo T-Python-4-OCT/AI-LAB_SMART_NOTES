@@ -9,7 +9,7 @@ from .models import Note
 
 
 def note_list(request):
-    notes = Note.objects.order_by("-created_at")
+    notes = Note.objects.order_by("-is_pinned", "-created_at")
     query = request.GET.get("q", "").strip()
     if query:
         notes = notes.filter(Q(title__icontains=query) | Q(body__icontains=query))
@@ -50,6 +50,15 @@ def note_delete(request, pk):
         note.delete()
         return redirect("note_list")
     return render(request, "notes/note_confirm_delete.html", {"note": note})
+
+
+@require_POST
+def note_pin(request, pk):
+    """Pin the note, or unpin it when it is already pinned."""
+    note = get_object_or_404(Note, pk=pk)
+    note.is_pinned = not note.is_pinned
+    note.save()
+    return redirect("note_detail", pk=note.pk)
 
 
 @require_POST
