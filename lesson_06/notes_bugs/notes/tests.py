@@ -17,5 +17,7 @@ class NoteTests(TestCase):
         self.assertContains(response, "A list keeps items in order.")
 
     def test_can_create_a_note(self):
+        form_response = self.client.get(reverse("note_create"))
+        self.assertContains(form_response, "csrfmiddlewaretoken")
         self.client.post(reverse("note_create"), {"title": "Django", "body": "A web framework."})
         self.assertTrue(Note.objects.filter(title="Django").exists())

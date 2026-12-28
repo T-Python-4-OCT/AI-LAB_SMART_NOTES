@@ -1,4 +1,4 @@
-"""A tiny "language model": it learns which word follows which."""
+"""نموذج لغوي صغير يتعلم أي الكلمات تأتي بعد بعضها."""
 
 import random
 
@@ -9,7 +9,7 @@ a student likes python . a student writes code on the laptop .
 the teacher likes clean code . the teacher writes on the board .
 """
 
-# 1. Learn: for every word, remember the words that came after it.
+# ١. التعلّم: احفظ الكلمات التي ظهرت بعد كل كلمة.
 words = text.split()
 next_words = {}
 for i in range(len(words) - 1):
@@ -18,9 +18,9 @@ for i in range(len(words) - 1):
         next_words[word] = []
     next_words[word].append(words[i + 1])
 
-print("After 'the' I have seen:", next_words["the"])
+print("Words seen after 'the':", next_words["the"])
 
-# 2. Write: start with one word and keep choosing a next word.
+# ٢. الكتابة: ابدأ بكلمة واختر كلمة تالية في كل مرة.
 word = "the"
 sentence = [word]
 for i in range(8):
@@ -29,4 +29,4 @@ for i in range(8):
     word = random.choice(next_words[word])
     sentence.append(word)
 
-print(" ".join(sentence))
+print("Generated sentence:", " ".join(sentence))
