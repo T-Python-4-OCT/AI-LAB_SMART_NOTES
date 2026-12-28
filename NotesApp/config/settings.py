@@ -11,9 +11,13 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 from pathlib import Path
+import os
+
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
 
 
 # Quick-start development settings - unsuitable for production
@@ -121,3 +125,12 @@ STATIC_URL = "static/"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+AI_PROVIDER = os.getenv("AI_PROVIDER", "anthropic").strip().lower()
+_provider_key_name = "GEMINI_API_KEY" if AI_PROVIDER == "gemini" else "ANTHROPIC_API_KEY"
+_api_key = os.getenv(_provider_key_name, "").strip()
+_has_real_api_key = bool(_api_key and _api_key != "paste-your-key-here")
+_practice_default = "off" if _has_real_api_key else "on"
+AI_PRACTICE_MODE = os.getenv("AI_PRACTICE_MODE", _practice_default).lower() in {"1", "true", "on", "yes"}
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+AI_MODEL = os.getenv("AI_MODEL", "gemini-3.5-flash-lite" if AI_PROVIDER == "gemini" else "claude-opus-5-6")

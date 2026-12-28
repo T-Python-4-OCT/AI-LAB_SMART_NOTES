@@ -1,13 +1,44 @@
 {% extends "notes/base.html" %}
 
+{% block title %}ملاحظاتي{% endblock %}
 {% block content %}
-<h1>Smart Notes</h1>
+<section class="lesson">
+  <p class="eyebrow">تعلّم بالتجربة</p>
+  <h2>الدرس الأول: ما هو الذكاء الاصطناعي؟</h2>
+  <p><strong>الذكاء الاصطناعي</strong> مجال يضم برامج تنفّذ مهام مثل فهم النصوص والتعرّف على الصور. <strong>التعلّم الآلي</strong> طريقة تتعلّم فيها البرامج الأنماط من أمثلة، و<strong>نموذج اللغة</strong> يتعلّم من النصوص ويولّد نصًا أو كودًا.</p>
+  <h3>جرّب قاعدة ثابتة</h3>
+  <p>اكتب عبارة بالإنجليزية. هذه القاعدة تبحث حرفيًا عن <code>free money</code>، وليست ذكاءً اصطناعيًا.</p>
+  <form class="search-form" method="get">
+    <input type="text" id="example" name="example" value="{{ example_text }}" maxlength="200" placeholder="مثال: free money" aria-label="اكتب عبارة بالإنجليزية">
+    <button type="submit">افحص العبارة</button>
+  </form>
+  {% if example_text %}
+    <div class="result">
+    {% if rule_match %}<p>طابقت القاعدة عبارة <strong>free money</strong> وصنّفتها كرسالة مزعجة.</p>
+    {% else %}<p>لم تطابق العبارة القاعدة. هي تتعرّف فقط على النص الحرفي <strong>free money</strong>.</p>{% endif %}
+    <p>جرّب <strong>fr3e m0ney</strong> لترى كيف تفوتها الحيلة. قد يتعلّم نموذج آلي أنماطًا أكثر، لكنه قد يخطئ أيضًا.</p>
+    </div>
+  {% endif %}
+</section>
 
-<ul>
-  {% for note in notes %}
-    <li><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></li>
-  {% empty %}
-    <li>No notes found.</li>
-  {% endfor %}
-</ul>
+<section aria-labelledby="notes-title">
+  <div class="section-heading"><div><p class="eyebrow">مساحتك الخاصة</p><h2 id="notes-title">ملاحظاتك</h2><p>كل أفكارك المهمة في مكان واحد.</p></div><a class="button" href="{% url 'note_create' %}">＋ أضف ملاحظة</a></div>
+  <form class="search-form" method="get" role="search">
+    <input type="text" id="q" name="q" value="{{ query }}" maxlength="100" placeholder="ابحث في العنوان أو محتوى الملاحظة" aria-label="البحث في الملاحظات">
+    <button type="submit">بحث</button>
+  </form>
+  <div class="note-grid">
+    {% for note in notes %}
+      <a class="card note-card" href="{% url 'note_detail' note.pk %}">
+        <span class="note-icon" aria-hidden="true">▤</span>
+        <h3>{{ note.title }}</h3>
+        <p>{{ note.body|truncatechars:145 }}</p>
+        <span class="note-date">{{ note.created_at|date:"j M Y" }}</span>
+        <span class="read-more">افتح الملاحظة ←</span>
+      </a>
+    {% empty %}
+      <div class="card empty"><strong>ما فيه ملاحظات هنا بعد</strong><span>ابدأ بإضافة ملاحظة جديدة أو جرّب بحثًا مختلفًا.</span><p style="margin:18px 0 0"><a class="button" href="{% url 'note_create' %}">＋ اكتب أول ملاحظة</a></p></div>
+    {% endfor %}
+  </div>
+</section>
 {% endblock %}

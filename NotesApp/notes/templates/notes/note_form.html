@@ -1,13 +1,10 @@
 {% extends "notes/base.html" %}
-
-{% block title %}New note{% endblock %}
-
+{% block title %}{% if note %}تعديل الملاحظة{% else %}ملاحظة جديدة{% endif %}{% endblock %}
 {% block content %}
-<h1>New note</h1>
-
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Save</button>
-</form>
+<p class="eyebrow"><a href="{% url 'note_list' %}">ملاحظاتي</a>　/　{% if note %}تعديل{% else %}إضافة{% endif %}</p>
+<section class="card form-card">
+  <h1>{% if note %}عدّل ملاحظتك{% else %}اكتب ملاحظة جديدة{% endif %}</h1>
+  <p class="subtle">سجّل الفكرة الآن، وتقدر ترجع لها بأي وقت.</p>
+  <form method="post">{% csrf_token %}{{ form.as_p }}<div class="actions"><button type="submit">حفظ الملاحظة</button><a class="button secondary" href="{% if note %}{% url 'note_detail' note.pk %}{% else %}{% url 'note_list' %}{% endif %}">إلغاء</a></div></form>
+</section>
 {% endblock %}

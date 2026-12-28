@@ -13,7 +13,7 @@
     "pk": 2,
     "fields": {
       "title": "How a Django request works",
-      "body": "The browser sends a request to a URL. Django looks in urls.py to find which view matches that URL. The view is a Python function. It can read data from the database through a model.\n\nThe view then gives the data to a template. The template builds the HTML page. Django sends the page back to the browser as the response.\n\nIf no URL matches, Django returns a 404 page. If the view has an error, Django returns a 500 page, or the yellow error page when DEBUG is True.",
+      "body": "The browser sends a request to a URL. Django looks in urls.py to find which view matches that URL. The view is a Python function. It can read data from the database through a model.\n\nThe view then gives the data to a template. The template builds the HTML page. Django sends the page back to the browser as the response.\n\nIf no URL matches, Django returns a 404 page. If the view has an error, Django returns a 500 page, or the yellow error page when DEBUG is True. This project uses Python and Django.",
       "created_at": "2026-01-06T09:00:00Z"
     }
   },

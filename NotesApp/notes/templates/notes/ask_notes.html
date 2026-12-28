@@ -1,0 +1,14 @@
+{% extends "notes/base.html" %}
+{% block title %}اسأل ملاحظاتي{% endblock %}
+{% block content %}
+<p class="eyebrow">بحث ذكي في ملاحظاتك</p>
+<section class="card tool-panel" style="max-width:760px;margin:12px auto">
+  <span class="note-icon" aria-hidden="true">✦</span>
+  <h1 style="margin-top:14px">اسأل ملاحظاتك</h1>
+  <p class="subtle">اكتب سؤالك وسأبحث في أحدث ثماني ملاحظات لديك.</p>
+  {% if practice_mode %}<p class="tag">وضع التدريب · بحث محلي</p>{% else %}<p class="tag">متصل بمزود الذكاء الاصطناعي</p>{% endif %}
+  <form method="post" style="margin-top:22px">{% csrf_token %}<label for="question">سؤالك</label><div class="search-form"><input id="question" type="text" name="question" maxlength="300" value="{{ question }}" placeholder="مثال: متى موعد تسليم المشروع؟" required><button type="submit">اسأل ↵</button></div></form>
+  <p class="subtle" style="font-size:12px;margin:12px 0 0">قد تكون إجابات الذكاء الاصطناعي غير دقيقة. عند استخدام المزود الخارجي، يُرسل نص السؤال ونتائج البحث إليه.</p>
+  {% if answer %}<section class="result"><h2>{% if practice_mode %}نتيجة البحث المحلي{% else %}الإجابة{% endif %}</h2><p>{{ answer|linebreaksbr }}</p></section>{% endif %}
+</section>
+{% endblock %}

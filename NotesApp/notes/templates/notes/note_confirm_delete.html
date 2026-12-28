@@ -1,0 +1,10 @@
+{% extends "notes/base.html" %}
+{% block title %}حذف الملاحظة{% endblock %}
+{% block content %}
+<section class="card form-card" style="max-width:560px;margin:20px auto">
+  <span class="note-icon" style="color:#d94747;background:#fff0ef" aria-hidden="true">!</span>
+  <h1 style="margin-top:16px">حذف الملاحظة؟</h1>
+  <p class="subtle">راح تُحذف «{{ note.title }}» نهائيًا. تأكد قبل المتابعة.</p>
+  <form method="post" class="actions" style="margin-top:22px">{% csrf_token %}<button class="danger" type="submit">نعم، احذفها</button><a class="button secondary" href="{% url 'note_detail' note.pk %}">خلّها</a></form>
+</section>
+{% endblock %}

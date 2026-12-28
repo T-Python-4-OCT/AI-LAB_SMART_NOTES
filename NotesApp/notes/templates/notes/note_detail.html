@@ -1,10 +1,26 @@
 {% extends "notes/base.html" %}
-
 {% block title %}{{ note.title }}{% endblock %}
-
 {% block content %}
-<h1>{{ note.title }}</h1>
-<p>{{ note.created_at|date:"j M Y" }}</p>
+<p class="eyebrow"><a href="{% url 'note_list' %}">ملاحظاتي</a>　/　تفاصيل الملاحظة</p>
+<section class="card note-body">
+  <span class="note-icon" aria-hidden="true">▤</span>
+  <h1 style="margin:12px 0 4px">{{ note.title }}</h1>
+  <p class="muted">أُضيفت في {{ note.created_at|date:"j M Y" }}</p>
+  <div class="detail-actions"><a class="button secondary" href="{% url 'note_edit' note.pk %}">تعديل الملاحظة</a><a class="button secondary" href="{% url 'note_delete' note.pk %}">حذف الملاحظة</a></div>
+  <div>{{ note.body|linebreaks }}</div>
+  {% if note.summary %}<section class="result"><h3>الملخص المحفوظ</h3><p>{{ note.summary|linebreaksbr }}</p></section>{% endif %}
+  {% if note.tags %}<p style="margin:18px 0 0">{% for tag in note.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</p>{% endif %}
+</section>
 
-{{ note.body|linebreaks }}
+<section class="card tool-panel">
+  <p class="eyebrow">مساعدة ذكية</p><h2>أدوات الملاحظة</h2>
+  <p class="subtle">{% if practice_mode %}وضع التدريب يبحث محليًا داخل النص ولا يتصل بخدمة خارجية.{% else %}قد تخطئ الإجابة، وسيُرسل نص الملاحظة للمزود الخارجي.{% endif %}</p>
+  <div class="tool-grid">
+    <form method="post" action="{% url 'note_summarize' note.pk %}">{% csrf_token %}<button class="secondary" type="submit">لخّص واحفظ</button></form>
+    <form method="post" action="{% url 'note_explain' note.pk %}">{% csrf_token %}<button class="secondary" type="submit">اشرح ببساطة</button></form>
+    <form method="post" action="{% url 'note_tag' note.pk %}">{% csrf_token %}<button class="secondary" type="submit">اقترح علامات</button></form>
+  </div>
+  <form class="question-form" method="post" action="{% url 'note_ask' note.pk %}">{% csrf_token %}<label for="question">اسأل عن هذه الملاحظة</label><div class="search-form"><input id="question" type="text" name="question" maxlength="300" value="{{ question|default:'' }}" placeholder="اكتب سؤالك هنا" required><button type="submit">اسأل</button></div></form>
+  {% if answer %}<section class="result"><h3>{% if practice_mode %}نتيجة البحث المحلي{% elif answer_kind == 'ask' %}الإجابة{% else %}الشرح المبسط{% endif %}</h3><p>{{ answer|linebreaksbr }}</p></section>{% endif %}
+</section>
 {% endblock %}
