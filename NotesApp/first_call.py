@@ -1,23 +1,21 @@
-import anthropic
+import os
+
 from dotenv import load_dotenv
+from google import genai
+from google.genai import types
 
 load_dotenv()                      # read the key from .env
-client = anthropic.Anthropic()     # the client finds the key by itself
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
-response = client.messages.create(
-    model="claude-opus-5-6",
-    max_tokens=2000,
-    output_config={"effort": "low"},
-    system="You are a friendly Python teacher. Use simple words.",
-    messages=[
-        {"role": "user", "content": "What is a dictionary? Answer in 2 sentences."}
-    ],
+response = client.models.generate_content(
+    model="gemini-3.5-flash-lite",
+    contents="What is a dictionary? Answer in 2 sentences.",
+    config=types.GenerateContentConfig(
+        max_output_tokens=4000,
+        system_instruction="You are a friendly Python teacher. Use simple words.",
+    ),
 )
 
-# The answer is a list of blocks. Print only the text blocks.
-for block in response.content:
-    if block.type == "text":
-        print(block.text)
-
-print("Tokens in:", response.usage.input_tokens)
-print("Tokens out:", response.usage.output_tokens)
+print(response.text)
+print("Tokens in:", response.usage_metadata.prompt_token_count)
+print("Tokens in total:", response.usage_metadata.total_token_count)

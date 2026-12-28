@@ -1,8 +1,9 @@
-import anthropic
-from anthropic import beta_tool
+import httpx2
 from django.conf import settings
 from django.db.models import Q
-from pydantic import BaseModel, ValidationError
+from google import genai
+from google.genai import errors, types
+from pydantic import BaseModel
 
 from .models import Note
 
@@ -13,41 +14,50 @@ class AIError(Exception):
     """A problem we can explain to the user in one friendly sentence."""
 
 
+def call_gemini(prompt, **options):
+    """Send one prompt to Gemini. All AI features use this function."""
+    if not settings.GEMINI_API_KEY:
+        raise AIError("The API key is missing. Check your .env file.")
+
+    try:
+        client = genai.Client(api_key=settings.GEMINI_API_KEY)
+        response = client.models.generate_content(
+            model=settings.AI_MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(max_output_tokens=4000, **options),
+        )
+    except errors.APIError as error:
+        # Gemini sends code 400 for a wrong key, so we also read the message.
+        if error.code in (401, 403) or "api key" in str(error).lower():
+            raise AIError("The API key is not correct. Check your .env file.")
+        if error.code == 429:
+            raise AIError("Too many requests. Wait a minute and try again.")
+        raise AIError("The AI service has a problem. Try again later.")
+    except httpx2.HTTPError:
+        raise AIError("Cannot reach the AI service. Check your internet.")
+
+    # STOP means the AI finished its answer normally.
+    if not response.candidates or response.candidates[0].finish_reason != types.FinishReason.STOP:
+        raise AIError("The AI did not finish its answer. Try again.")
+
+    usage = response.usage_metadata
+    if usage:
+        print("Tokens in:", usage.prompt_token_count, "total:", usage.total_token_count)
+    return response
+
+
+def get_text(response):
+    if not response.text:
+        raise AIError("The AI did not finish its answer. Try again.")
+    return response.text
+
+
 def ask_ai(prompt):
     """Send one prompt to the AI and return its answer as text."""
     if settings.AI_PRACTICE_MODE:
         return "Practice mode: the AI answer will appear here."
 
-    try:
-        client = anthropic.Anthropic()
-        response = client.messages.create(
-            model=settings.AI_MODEL,
-            max_tokens=2000,
-            output_config={"effort": "low"},
-            system=SYSTEM,
-            messages=[{"role": "user", "content": prompt}],
-        )
-    except anthropic.AuthenticationError:
-        raise AIError("The API key is not correct. Check your .env file.")
-    except anthropic.RateLimitError:
-        raise AIError("Too many requests. Wait a minute and try again.")
-    except anthropic.APIStatusError:
-        raise AIError("The AI service has a problem. Try again later.")
-    except anthropic.APIConnectionError:
-        raise AIError("Cannot reach the AI service. Check your internet.")
-
-    print("Tokens in:", response.usage.input_tokens, "out:", response.usage.output_tokens)
-    if response.stop_reason != "end_turn":
-        raise AIError("The AI did not finish its answer. Try again.")
-    return get_text(response)
-
-
-def get_text(response):
-    text = ""
-    for block in response.content:
-        if block.type == "text":
-            text += block.text
-    return text
+    return get_text(call_gemini(prompt, system_instruction=SYSTEM))
 
 
 class TagList(BaseModel):
@@ -63,21 +73,14 @@ def suggest_tags(note_text):
         "Suggest 3 tags for this note. "
         f"Each tag must be one word, in lower case.\n\n{note_text}"
     )
-    try:
-        client = anthropic.Anthropic()
-        response = client.messages.parse(
-            model=settings.AI_MODEL,
-            max_tokens=2000,
-            output_config={"effort": "low"},
-            messages=[{"role": "user", "content": prompt}],
-            output_format=TagList,
-        )
-    except (anthropic.APIError, ValidationError):
+    response = call_gemini(
+        prompt,
+        response_mime_type="application/json",
+        response_schema=TagList,
+    )
+    if response.parsed is None:
         raise AIError("Could not get tags. Try again.")
-
-    if response.stop_reason != "end_turn":
-        raise AIError("Could not get tags. Try again.")
-    return response.parsed_output.tags
+    return response.parsed.tags
 
 
 SEARCH_SYSTEM = """Answer questions about the user's notes.
@@ -86,7 +89,6 @@ If the answer is not there, say "The notes do not say."
 Use plain text and short sentences."""
 
 
-@beta_tool
 def search_notes(word: str) -> str:
     """Find notes that contain a word in the title or in the text.
 
@@ -105,24 +107,13 @@ def ask_all_notes(question):
     if settings.AI_PRACTICE_MODE:
         return "Practice mode: the AI answer will appear here."
 
-    try:
-        client = anthropic.Anthropic()
-        runner = client.beta.messages.tool_runner(
-            model=settings.AI_MODEL,
-            max_tokens=2000,
-            max_iterations=5,
-            thread=False,
-            output_config={"effort": "low"},
-            system=SEARCH_SYSTEM,
-            tools=[search_notes],
-            messages=[{"role": "user", "content": question}],
-        )
-        response = runner.until_done()
-    except anthropic.APIError:
-        raise AIError("The AI could not search your notes. Try again.")
-
-    if response.stop_reason != "end_turn":
-        raise AIError("The AI did not finish its answer. Try again.")
+    # Gemini may ask for search_notes. The SDK runs it and sends the result back.
+    response = call_gemini(
+        question,
+        system_instruction=SEARCH_SYSTEM,
+        tools=[search_notes],
+        automatic_function_calling=types.AutomaticFunctionCallingConfig(maximum_remote_calls=5),
+    )
     return get_text(response)
 
 
@@ -147,18 +138,11 @@ Use only what the note says. Use plain text.
 <note>
 {note_text[:5000]}
 </note>"""
-    try:
-        client = anthropic.Anthropic()
-        response = client.messages.parse(
-            model=settings.AI_MODEL,
-            max_tokens=2000,
-            output_config={"effort": "low"},
-            messages=[{"role": "user", "content": prompt}],
-            output_format=Quiz,
-        )
-    except (anthropic.APIError, ValidationError):
+    response = call_gemini(
+        prompt,
+        response_mime_type="application/json",
+        response_schema=Quiz,
+    )
+    if response.parsed is None:
         raise AIError("Could not make a quiz. Try again.")
-
-    if response.stop_reason != "end_turn":
-        raise AIError("Could not make a quiz. Try again.")
-    return response.parsed_output.items
+    return response.parsed.items
