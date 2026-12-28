@@ -63,6 +63,7 @@ Safe version: `note_delete` in `NotesApp/notes/views.py`. It uses the model, del
 
 - Django is the web app, `anthropic` is the SDK, `python-dotenv` reads the secrets.
 - My app now uses Gemini, so the SDK in my project is `google-genai`.
+- My app now uses Gemini, so the SDK in my project is `google-genai`.
 - `pydantic` is there because `anthropic` needs it. The database is SQLite.
 - Project A (notes app): a model, an SDK, Django and SQLite.
 - Project B (shop, search by meaning): the basic parts, with PostgreSQL and pgvector, and a background task.
