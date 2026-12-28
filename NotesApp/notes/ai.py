@@ -1,5 +1,6 @@
 import anthropic
 from django.conf import settings
+from pydantic import BaseModel, ValidationError
 
 SYSTEM = "You are a helpful study assistant. Use simple words."
 
@@ -42,3 +43,33 @@ def get_text(response):
         if block.type == "text":
             text += block.text
     return text
+
+
+class TagList(BaseModel):
+    tags: list[str]
+
+
+def suggest_tags(note_text):
+    """Ask the AI for tags and return them as a Python list."""
+    if settings.AI_PRACTICE_MODE:
+        return ["practice", "mode"]
+
+    prompt = (
+        "Suggest 3 tags for this note. "
+        f"Each tag must be one word, in lower case.\n\n{note_text}"
+    )
+    try:
+        client = anthropic.Anthropic()
+        response = client.messages.parse(
+            model=settings.AI_MODEL,
+            max_tokens=2000,
+            output_config={"effort": "low"},
+            messages=[{"role": "user", "content": prompt}],
+            output_format=TagList,
+        )
+    except (anthropic.APIError, ValidationError):
+        raise AIError("Could not get tags. Try again.")
+
+    if response.stop_reason != "end_turn":
+        raise AIError("Could not get tags. Try again.")
+    return response.parsed_output.tags
