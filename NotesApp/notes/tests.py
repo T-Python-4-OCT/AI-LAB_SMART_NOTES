@@ -46,3 +46,13 @@ class NoteTests(TestCase):
         self.note.refresh_from_db()
         self.assertEqual(self.note.title, "Lists")
         self.assertEqual(self.note.body, "New text")
+
+    def test_delete_page_asks_first(self):
+        response = self.client.get(reverse("note_delete", args=[self.note.pk]))
+        self.assertContains(response, "Python lists")
+        self.assertTrue(Note.objects.filter(pk=self.note.pk).exists())
+
+    def test_can_delete_a_note(self):
+        response = self.client.post(reverse("note_delete", args=[self.note.pk]))
+        self.assertRedirects(response, reverse("note_list"))
+        self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
