@@ -3,11 +3,16 @@
 {% block title %}{% if form.instance.pk %}Edit note{% else %}New note{% endif %}{% endblock %}
 
 {% block content %}
-<h1>{% if form.instance.pk %}Edit note{% else %}New note{% endif %}</h1>
+<div class="card narrow">
+  <h1>{% if form.instance.pk %}Edit note{% else %}New note{% endif %}</h1>
 
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Save</button>
-</form>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="actions">
+      <button type="submit">Save</button>
+      <a class="button light" href="{% if form.instance.pk %}{% url 'note_detail' form.instance.pk %}{% else %}{% url 'note_list' %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+</div>
 {% endblock %}

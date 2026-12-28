@@ -10,3 +10,7 @@ class Note(models.Model):
 
     def __str__(self):
         return self.title
+
+    def tag_list(self):
+        """Turn "python, lists" into ["python", "lists"] for the templates."""
+        return [tag.strip() for tag in self.tags.split(",") if tag.strip()]

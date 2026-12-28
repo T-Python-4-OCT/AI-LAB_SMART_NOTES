@@ -1,18 +1,40 @@
 {% extends "notes/base.html" %}
 
 {% block content %}
-<h1>Smart Notes</h1>
+<div class="list-head">
+  <h1>{% if query %}Search results{% else %}All notes{% endif %}</h1>
+  <a class="button" href="{% url 'note_create' %}">New note</a>
+</div>
 
-<form method="get">
-  <input type="text" name="q" value="{{ query }}" placeholder="Search notes" aria-label="Search notes">
+<form method="get" class="row" role="search">
+  <input type="text" name="q" value="{{ query }}" placeholder="Search notes" aria-label="Search notes" dir="auto">
   <button type="submit">Search</button>
+  {% if query %}<a class="button light" href="{% url 'note_list' %}">Clear</a>{% endif %}
 </form>
 
-<ul>
-  {% for note in notes %}
-    <li><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></li>
-  {% empty %}
-    <li>No notes found.</li>
-  {% endfor %}
-</ul>
+{% if notes %}
+  <ul class="notes">
+    {% for note in notes %}
+      <li>
+        <a class="note-card" href="{% url 'note_detail' note.pk %}">
+          <strong dir="auto">{{ note.title }}</strong>
+          <p dir="auto">{{ note.body|truncatechars:130 }}</p>
+          {% if note.tags %}
+            <span class="tags">{% for tag in note.tag_list %}<span class="tag">{{ tag }}</span>{% endfor %}</span>
+          {% endif %}
+          <span class="muted">{{ note.created_at|date:"j M Y" }}</span>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="card empty">
+    <p>No notes found.</p>
+    {% if query %}
+      <a class="button light" href="{% url 'note_list' %}">Show all notes</a>
+    {% else %}
+      <a class="button" href="{% url 'note_create' %}">Write your first note</a>
+    {% endif %}
+  </div>
+{% endif %}
 {% endblock %}

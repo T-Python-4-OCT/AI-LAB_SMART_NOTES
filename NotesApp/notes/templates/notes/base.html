@@ -1,25 +1,51 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Smart Notes{% endblock %}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #222; }
-    a { color: #0b5cad; }
-    input[type=text], textarea { width: 100%; box-sizing: border-box; padding: 0.5rem; font: inherit; }
-    button { padding: 0.5rem 1rem; font: inherit; cursor: pointer; }
-    .box { background: #eef5fc; border-radius: 8px; padding: 0.75rem 1rem; margin: 1rem 0; }
-    .message { background: #fdecea; border-radius: 8px; padding: 0.75rem 1rem; }
-  </style>
+  <link rel="stylesheet" href="{% static 'notes/style.css' %}">
 </head>
 <body>
-  <p><a href="{% url 'note_list' %}">All notes</a> | <a href="{% url 'note_create' %}">New note</a> | <a href="{% url 'ask_notes' %}">Ask my notes</a></p>
+  {% with page=request.resolver_match.url_name %}
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="{% url 'note_list' %}">Smart <span>Notes</span></a>
+      <nav aria-label="Main">
+        <a href="{% url 'note_list' %}" {% if page == 'note_list' %}aria-current="page"{% endif %}>All notes</a>
+        <a href="{% url 'note_create' %}" {% if page == 'note_create' %}aria-current="page"{% endif %}>New note</a>
+        <a href="{% url 'ask_notes' %}" {% if page == 'ask_notes' %}aria-current="page"{% endif %}>Ask my notes</a>
+      </nav>
+    </div>
+  </header>
+  {% endwith %}
 
-  {% for message in messages %}
-    <p class="message">{{ message }}</p>
-  {% endfor %}
+  <main>{% block content %}{% endblock %}</main>
 
-  {% block content %}{% endblock %}
+  {% if messages %}
+    <div class="messages" role="alert">
+      {% for message in messages %}
+        <p class="message">{{ message }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <script>
+    // The AI needs a few seconds. Show that, and stop a second click.
+    document.querySelectorAll("form[data-ai]").forEach(function (form) {
+      const button = form.querySelector("button");
+      const label = button.textContent;
+      form.addEventListener("submit", function () {
+        button.disabled = true;
+        button.textContent = "Thinking…";
+      });
+      // When the user comes back with the Back button, the button works again.
+      window.addEventListener("pageshow", function () {
+        button.disabled = false;
+        button.textContent = label;
+      });
+    });
+  </script>
 </body>
 </html>

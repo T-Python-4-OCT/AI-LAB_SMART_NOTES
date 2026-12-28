@@ -3,14 +3,18 @@
 {% block title %}Ask my notes{% endblock %}
 
 {% block content %}
-<h1>Ask my notes</h1>
+<div class="card narrow">
+  <h1>Ask my notes</h1>
+  <p>The AI searches all your notes and answers from what they say.</p>
 
-<form method="post">
-  {% csrf_token %}
-  <input type="text" name="question" maxlength="300" aria-label="Your question" required>
-  <button type="submit">Ask</button>
-</form>
-{% if answer %}
-  <div class="box"><strong>{{ question }}</strong>{{ answer|linebreaks }}</div>
-{% endif %}
+  <form method="post" class="row" data-ai>
+    {% csrf_token %}
+    <input type="text" name="question" maxlength="300" aria-label="Your question" placeholder="Who will design the home page?" dir="auto" required>
+    <button type="submit">Ask</button>
+  </form>
+  {% if answer %}
+    <div class="answer" dir="auto"><mark>{{ question }}</mark>{{ answer|linebreaks }}</div>
+    <p class="muted">AI wrote this answer. It can be wrong.</p>
+  {% endif %}
+</div>
 {% endblock %}
