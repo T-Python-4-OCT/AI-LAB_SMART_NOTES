@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import Note
@@ -56,3 +56,28 @@ class NoteTests(TestCase):
         response = self.client.post(reverse("note_delete", args=[self.note.pk]))
         self.assertRedirects(response, reverse("note_list"))
         self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
+
+
+@override_settings(AI_PRACTICE_MODE=True)
+class AIFeatureTests(TestCase):
+    def setUp(self):
+        self.note = Note.objects.create(title="Python lists", body="A list keeps items in order.")
+
+    def test_summarize_saves_the_answer(self):
+        self.client.post(reverse("note_summarize", args=[self.note.pk]))
+        self.note.refresh_from_db()
+        self.assertIn("Practice mode", self.note.summary)
+
+    def test_ask_about_one_note_shows_the_answer(self):
+        url = reverse("note_ask", args=[self.note.pk])
+        response = self.client.post(url, {"question": "What is a list?"})
+        self.assertContains(response, "Practice mode")
+
+    def test_tags_are_saved(self):
+        self.client.post(reverse("note_tags", args=[self.note.pk]))
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.tags, "practice, mode")
+
+    def test_ask_all_notes_shows_the_answer(self):
+        response = self.client.post(reverse("ask_notes"), {"question": "What is a list?"})
+        self.assertContains(response, "Practice mode")
