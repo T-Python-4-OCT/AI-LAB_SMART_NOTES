@@ -1,6 +1,9 @@
+from unittest.mock import patch
+
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from .ai import AIError
 from .models import Note
 
 
@@ -81,3 +84,18 @@ class AIFeatureTests(TestCase):
     def test_ask_all_notes_shows_the_answer(self):
         response = self.client.post(reverse("ask_notes"), {"question": "What is a list?"})
         self.assertContains(response, "Practice mode")
+
+    def test_quiz_shows_questions_and_answers(self):
+        response = self.client.post(reverse("note_quiz", args=[self.note.pk]))
+        self.assertContains(response, "Practice question?")
+        self.assertContains(response, "Practice answer.")
+
+    def test_quiz_shows_a_friendly_message_when_the_ai_fails(self):
+        with patch("notes.views.make_quiz", side_effect=AIError("Could not make a quiz. Try again.")):
+            response = self.client.post(reverse("note_quiz", args=[self.note.pk]))
+        self.assertContains(response, "Could not make a quiz. Try again.")
+
+    def test_ai_buttons_do_not_work_with_get(self):
+        for name in ["note_summarize", "note_ask", "note_tags", "note_quiz"]:
+            response = self.client.get(reverse(name, args=[self.note.pk]))
+            self.assertEqual(response.status_code, 405)

@@ -36,4 +36,18 @@
   {% csrf_token %}
   <button type="submit">Suggest tags</button>
 </form>
+
+<h2>Quiz me</h2>
+<form method="post" action="{% url 'note_quiz' note.pk %}">
+  {% csrf_token %}
+  <button type="submit">Make a quiz</button>
+</form>
+{% if quiz %}
+  <div class="box">
+    <p>AI wrote this quiz. It can be wrong. Click a question to see the answer.</p>
+    {% for item in quiz %}
+      <details><summary>{{ item.question }}</summary>{{ item.answer }}</details>
+    {% endfor %}
+  </div>
+{% endif %}
 {% endblock %}
