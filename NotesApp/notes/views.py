@@ -80,7 +80,7 @@ def note_ask(request, pk):
         prompt = (
             "Answer the question using only the note below.\n"
             'If the note does not have the answer, say "The note does not say."\n'
-            "Use plain text.\n\n"
+            "Use plain text. Answer in the same language as the question.\n\n"
             f"<note>\n{note.body}\n</note>\n\n"
             f"Question: {question}"
         )

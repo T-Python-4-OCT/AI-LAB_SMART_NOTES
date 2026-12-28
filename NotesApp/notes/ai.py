@@ -142,8 +142,12 @@ def suggest_tags(note_text):
 
 SEARCH_SYSTEM = """Answer questions about the user's notes.
 Search the notes first, and use only what they say.
+Search with one short word at a time, and try a few words if the first finds nothing.
+The notes may be in another language than the question (often English),
+so also search with words in that language.
 If the answer is not there, say "The notes do not say."
-Use plain text and short sentences."""
+Use plain text and short sentences.
+Answer in the same language as the question."""
 
 
 @beta_tool
