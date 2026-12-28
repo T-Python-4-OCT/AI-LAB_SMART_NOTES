@@ -1,22 +1,20 @@
 {% extends "notes/base.html" %}
 
-{% block content %}
-<div class="list-head">
-  <h1>{% if query %}Search results{% else %}All notes{% endif %}</h1>
-  <a class="button" href="{% url 'note_create' %}">New note</a>
-</div>
-
+{% block intro %}
+<h1 dir="auto">{% if query %}Results for “{{ query }}”{% else %}All notes{% endif %}</h1>
+<p>{{ notes|length }} note{{ notes|length|pluralize }}</p>
 <form method="get" class="row" role="search">
-  <input type="text" name="q" value="{{ query }}" placeholder="Search notes" aria-label="Search notes" dir="auto">
-  <button type="submit">Search</button>
-  {% if query %}<a class="button light" href="{% url 'note_list' %}">Clear</a>{% endif %}
+  <input type="text" name="q" value="{{ query }}" placeholder="Search in titles and text" aria-label="Search notes" dir="auto">
+  <button type="submit" class="button yellow">Search</button>
 </form>
+{% endblock %}
 
+{% block content %}
 {% if notes %}
   <ul class="notes">
     {% for note in notes %}
       <li>
-        <a class="note-card{% if note.is_pinned %} pinned{% endif %}" href="{% url 'note_detail' note.pk %}">
+        <a class="card note-card{% if note.is_pinned %} pinned{% endif %}" href="{% url 'note_detail' note.pk %}">
           {% if note.is_pinned %}<span class="pin">📌 Pinned</span>{% endif %}
           <strong dir="auto">{{ note.title }}</strong>
           <p dir="auto">{{ note.body|truncatechars:130 }}</p>
@@ -32,7 +30,7 @@
   <div class="card empty">
     <p>No notes found.</p>
     {% if query %}
-      <a class="button light" href="{% url 'note_list' %}">Show all notes</a>
+      <a class="button" href="{% url 'note_list' %}">Show all notes</a>
     {% else %}
       <a class="button" href="{% url 'note_create' %}">Write your first note</a>
     {% endif %}

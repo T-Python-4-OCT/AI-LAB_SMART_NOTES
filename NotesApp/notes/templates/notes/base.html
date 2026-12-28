@@ -1,27 +1,32 @@
-{% load static %}
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Smart Notes{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'notes/style.css' %}">
+  <script src="{% static 'notes/theme.js' %}"></script>
 </head>
 <body>
-  {% with page=request.resolver_match.url_name %}
-  <header class="site-header">
-    <div class="inner">
+  <header class="band">
+    {% with page=request.resolver_match.url_name %}
+    <div class="wrap menu">
       <a class="brand" href="{% url 'note_list' %}">Smart <span>Notes</span></a>
       <nav aria-label="Main">
         <a href="{% url 'note_list' %}" {% if page == 'note_list' %}aria-current="page"{% endif %}>All notes</a>
         <a href="{% url 'note_create' %}" {% if page == 'note_create' %}aria-current="page"{% endif %}>New note</a>
         <a href="{% url 'ask_notes' %}" {% if page == 'ask_notes' %}aria-current="page"{% endif %}>Ask my notes</a>
       </nav>
+      <button class="theme" type="button" aria-label="Change between light and dark">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg>
+      </button>
     </div>
+    {% endwith %}
+    <div class="wrap intro {% block intro_class %}{% endblock %}">{% block intro %}{% endblock %}</div>
   </header>
-  {% endwith %}
 
-  <main>{% block content %}{% endblock %}</main>
+  <main class="wrap {% block main_class %}{% endblock %}">{% block content %}{% endblock %}</main>
 
   {% if messages %}
     <div class="messages" role="alert">
@@ -31,21 +36,6 @@
     </div>
   {% endif %}
 
-  <script>
-    // The AI needs a few seconds. Show that, and stop a second click.
-    document.querySelectorAll("form[data-ai]").forEach(function (form) {
-      const button = form.querySelector("button");
-      const label = button.textContent;
-      form.addEventListener("submit", function () {
-        button.disabled = true;
-        button.textContent = "Thinking…";
-      });
-      // When the user comes back with the Back button, the button works again.
-      window.addEventListener("pageshow", function () {
-        button.disabled = false;
-        button.textContent = label;
-      });
-    });
-  </script>
+  <script src="{% static 'notes/app.js' %}"></script>
 </body>
 </html>

@@ -2,15 +2,20 @@
 
 {% block title %}Delete note{% endblock %}
 
-{% block content %}
-<div class="card narrow">
-  <h1 dir="auto">Delete "{{ note.title }}"?</h1>
-  <p>You cannot undo this.</p>
+{% block intro_class %}narrow{% endblock %}
+{% block main_class %}narrow{% endblock %}
 
-  <form method="post" class="actions">
-    {% csrf_token %}
+{% block intro %}
+<h1 dir="auto">Delete "{{ note.title }}"?</h1>
+{% endblock %}
+
+{% block content %}
+<form method="post" class="card">
+  {% csrf_token %}
+  <p>You cannot undo this.</p>
+  <div class="actions">
     <button type="submit" class="button danger">Delete</button>
     <a class="button light" href="{% url 'note_detail' note.pk %}">Cancel</a>
-  </form>
-</div>
+  </div>
+</form>
 {% endblock %}

@@ -2,15 +2,20 @@
 
 {% block title %}Ask my notes{% endblock %}
 
-{% block content %}
-<div class="card narrow">
-  <h1>Ask my notes</h1>
-  <p>The AI searches all your notes and answers from what they say.</p>
+{% block intro_class %}narrow{% endblock %}
+{% block main_class %}narrow{% endblock %}
 
+{% block intro %}
+<h1>Ask my notes</h1>
+<p>The AI searches all your notes and answers from what they say.</p>
+{% endblock %}
+
+{% block content %}
+<div class="card">
   <form method="post" class="row" data-ai>
     {% csrf_token %}
-    <input type="text" name="question" maxlength="300" aria-label="Your question" placeholder="Who will design the home page?" dir="auto" required>
-    <button type="submit">Ask</button>
+    <input type="text" name="question" maxlength="300" aria-label="Your question" placeholder="Your question" dir="auto" required>
+    <button type="submit" class="button"><span>Ask</span></button>
   </form>
   {% if answer %}
     <div class="answer" dir="auto"><mark>{{ question }}</mark>{{ answer|linebreaks }}</div>
